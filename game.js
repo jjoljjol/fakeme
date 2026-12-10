@@ -723,6 +723,15 @@ class Game {
     return norm360(this._headingSim);
   }
 
+  /* 거리 경계 — 벽 안쪽 면(world x = ±wallX)을 넘지 못하게 민다.
+     x만 자르므로 y 이동은 그대로라 경계에 붙어도 멈추지 않는다. */
+  _clampStreet(o, r) {
+    const lim = PERSPECTIVE.wallX - r;
+    if (o.x > lim) o.x = lim;
+    else if (o.x < -lim) o.x = -lim;
+  }
+
+
   /* --------------------------------------------------------------- step */
   _step(dt) {
     const p = this.player;
@@ -745,6 +754,8 @@ class Game {
     const B = CONFIG.world.bounds / 2;
     p.x = clamp(p.x, -B, B);
     p.y = clamp(p.y, -B, B);
+    /* 거리 양옆 건물 벽 — 월드 좌표 기준으로 막는다 */
+    this._clampStreet(p, CONFIG.world.playerRadius);
 
     /* 현실 좌표 매핑 */
     this._syncGeo();
@@ -1172,11 +1183,23 @@ class Game {
     const dmgMul = 1 + (t / 180) * 0.5;
     const ring = opts.ring || rand(CONFIG.spawn.ringMin, CONFIG.spawn.ringMax);
     const angle = opts.angle != null ? opts.angle : rand(0, TAU);
+    /* 스폰 지점이 벽 밖이면 y축으로 반사한다 — 링 거리를 유지해
+       플레이어 코앞에 튀어나오지 않게 한다. */
+    const lim = PERSPECTIVE.wallX - (def.radius || 0);
+    let sx = p.x + Math.cos(angle) * ring;
+    let sy = p.y + Math.sin(angle) * ring;
+    if (sx > lim || sx < -lim) {
+      const a2 = Math.PI - angle;
+      sx = p.x + Math.cos(a2) * ring;
+      sy = p.y + Math.sin(a2) * ring;
+      if (sx > lim) sx = lim;
+      else if (sx < -lim) sx = -lim;
+    }
     const e = {
       id: ++this._enemyId,
       typeId,
-      x: p.x + Math.cos(angle) * ring,
-      y: p.y + Math.sin(angle) * ring,
+      x: sx,
+      y: sy,
       hp: def.hp * hpMul * (def.elite || def.boss ? 1 : 1),
       maxHp: def.hp * hpMul,
       speed: def.speed,
@@ -1214,6 +1237,7 @@ class Game {
       const sp = e.speed * slow;
       e.x += (dx / d) * sp * dt + e.kvx * dt;
       e.y += (dy / d) * sp * dt + e.kvy * dt;
+      this._clampStreet(e, e.r);
       e.kvx *= Math.exp(-7 * dt);
       e.kvy *= Math.exp(-7 * dt);
       e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -2095,7 +2119,7 @@ class Game {
     const yStart = Math.floor((view.camY - 1900) / (seg + gap)) * (seg + gap);
     const yEnd = view.camY + 900;
     for (const side of [-1, 1]) {
-      const wx = view.camX + side * P.wallOffset;
+      const wx = side * (P.wallX + P.wallWidth / 2);
       const innerX = side > 0 ? wx - halfW : wx + halfW;
       for (let wy = yStart; wy < yEnd; wy += seg + gap) {
         const yb = wy + seg;
@@ -2135,6 +2159,18 @@ class Game {
         /* 바닥 접지 — 건물이 땅에 닿는 어두운 띠 */
         ctx.fillStyle = 'rgba(27,35,48,0.22)';
         ctx.fillRect(Math.round(xL), Math.round(yF - 4), Math.max(1, Math.round(xR - xL)), 4);
+        /* 구간 사이 낮은 담 — 길이 끊기지 않게 막는다 */
+        const yG = view.py(yb + gap);
+        const sG = view.scale(yb + gap);
+        const lowH = P.wallLowHeight * sG;
+        if (yG - lowH < H + 40 && yG > top - 40) {
+          const xLg = view.px(wx - halfW, yb + gap);
+          const xRg = view.px(wx + halfW, yb + gap);
+          ctx.fillStyle = side > 0 ? '#8e9bb0' : '#7b889d';
+          ctx.fillRect(Math.round(xLg), Math.round(yG - lowH), Math.max(1, Math.round(xRg - xLg)), Math.max(1, Math.round(lowH)));
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.fillRect(Math.round(xLg), Math.round(yG - lowH), Math.max(1, Math.round(xRg - xLg)), 2);
+        }
       }
     }
   }

@@ -38,8 +38,9 @@ export const PERSPECTIVE = {
   shade: 0.42,
   rim: 0.1,
   contact: 0.55,
-  /* 거리 양옆 건물 벽: 카메라에서의 거리, 높이, 구간 길이, 구간 사이 */
-  wallOffset: 620,
+  /* 거리 양옆 건물 벽: 안쪽 면의 월드 x, 높이, 구간 길이, 구간 사이 */
+  wallX: 460,
+  wallLowHeight: 70,
   wallWidth: 220,
   wallDepth: 170,
   wallHeight: 240,
