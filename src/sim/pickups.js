@@ -9,7 +9,9 @@
  *  · TAU/rand/pick/lerp는 game.js와 같은 값이다. A6(코어 분리)에서 한 곳으로 합친다.
  * ========================================================================= */
 
-import { CONFIG, PROGRESSION, WEAPONS, SKILLS, SKILL_ORDER, AWAKENING, RELICS } from '../../data.js';
+import { CONFIG, PROGRESSION, AWAKENING, RELICS } from '../data/config.js';
+import { WEAPONS } from '../data/weapons.js';
+import { SKILLS, SKILL_ORDER } from '../data/skills.js';
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);

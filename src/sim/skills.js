@@ -10,7 +10,8 @@
  *  · dist2는 game.js와 같은 값이다. A6(코어 분리)에서 한 곳으로 합친다.
  * ========================================================================= */
 
-import { SKILLS, PROGRESSION, CONFIG } from '../../data.js';
+import { PROGRESSION, CONFIG } from '../data/config.js';
+import { SKILLS } from '../data/skills.js';
 
 const dist2 = (ax, ay, bx, by) => (ax - bx) ** 2 + (ay - by) ** 2;
 

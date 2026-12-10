@@ -10,7 +10,9 @@
  *    A6(코어 분리)에서 한 곳으로 합친다.
  * ========================================================================= */
 
-import { CONFIG, WEAPONS, SKILLS, PROGRESSION, DROPS } from '../../data.js';
+import { CONFIG, PROGRESSION, DROPS } from '../data/config.js';
+import { WEAPONS } from '../data/weapons.js';
+import { SKILLS } from '../data/skills.js';
 
 const RAD = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;

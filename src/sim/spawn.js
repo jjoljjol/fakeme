@@ -8,7 +8,8 @@
  *  · rand/TAU는 game.js와 같은 값이다. A6(코어 분리)에서 한 곳으로 합친다.
  * ========================================================================= */
 
-import { ENEMY_TYPES, ENEMY_SCHEDULE, CONFIG } from '../../data.js';
+import { CONFIG } from '../data/config.js';
+import { ENEMY_TYPES, ENEMY_SCHEDULE } from '../data/enemies.js';
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);

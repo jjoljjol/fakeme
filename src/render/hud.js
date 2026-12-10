@@ -7,7 +7,9 @@
  *  · clamp/fmtTime/norm360/RAD는 game.js와 같은 값이다. A6(코어 분리)에서 한 곳으로 합친다.
  * ========================================================================= */
 
-import { SKILLS, WEAPONS, PROGRESSION, CONFIG } from '../../data.js';
+import { PROGRESSION, CONFIG } from '../data/config.js';
+import { WEAPONS } from '../data/weapons.js';
+import { SKILLS } from '../data/skills.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;

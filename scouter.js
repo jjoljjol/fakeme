@@ -7,9 +7,9 @@
  *  · HUD는 Canvas 픽셀 오버레이 + 도트 카드로 그린다.
  * ========================================================================= */
 
-import {
-  CONFIG, LORE, WEAPONS, AVATAR_PRESETS, MUNDANE_PERSONAS, SpriteBank,
-} from './data.js';
+import { CONFIG, LORE, AVATAR_PRESETS, MUNDANE_PERSONAS } from './src/data/config.js';
+import { WEAPONS } from './src/data/weapons.js';
+import { SpriteBank } from './src/data/sprites.js';
 
 const RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

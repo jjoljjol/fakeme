@@ -8,7 +8,7 @@
  *  · 속도·피해·쿨다운·판정 순서는 하나도 바꾸지 않았다.
  * ========================================================================= */
 
-import { CONFIG } from '../../data.js';
+import { CONFIG } from '../data/config.js';
 
 export const enemyMethods = {
   _updateEnemies(dt) {
