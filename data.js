@@ -71,7 +71,7 @@ export const WEAPONS = {
     reality: { ko: '편의점 커터칼', en: 'BOX CUTTER' },
     epithet: { ko: '성광의 차원검', en: 'ASTRAL DIMENSION BLADE' },
     sprite: 'hero_cutter',
-    accent: '#2de2ff',
+    accent: '#0891b2',
     tagline: { ko: '전방 광역 참격', en: 'WIDE ARC SLASH' },
     desc: {
       ko: '현실에선 택배 뜯던 커터칼. 차원에선 도시를 가르는 빛의 검. 전방을 크게 베어 여러 적을 함께 벱니다.',
@@ -93,7 +93,7 @@ export const WEAPONS = {
     reality: { ko: '다이소 고무줄총', en: 'RUBBER-BAND TOY' },
     epithet: { ko: '성좌의 시그널 보우', en: 'CONSTELLATION BOW' },
     sprite: 'hero_bow',
-    accent: '#ff9f43',
+    accent: '#ea580c',
     tagline: { ko: '원거리 관통 사격', en: 'LONG-RANGE PIERCE' },
     desc: {
       ko: '현실에선 500원짜리 장난감. 차원에선 별빛을 화살로 압축해 쏩니다. 사거리가 길고 다수 관통에 특화.',
@@ -115,7 +115,7 @@ export const WEAPONS = {
     reality: { ko: '중고 야구방망이', en: 'SECONDHAND BAT' },
     epithet: { ko: '뇌광의 아크 배트', en: 'THUNDER ARC BAT' },
     sprite: 'hero_bat',
-    accent: '#c06bff',
+    accent: '#7c3aed',
     tagline: { ko: '중량 회전 강타', en: 'HEAVY SWEEP' },
     desc: {
       ko: '현실에선 이불 털던 방망이. 차원에선 뇌광이 감긴 강타 무기. 매 타격마다 EMP 파문이 터집니다.',
@@ -137,7 +137,7 @@ export const WEAPONS = {
     reality: { ko: '그냥 맨주먹', en: 'JUST BARE FISTS' },
     epithet: { ko: '성권의 펄스 너클', en: 'ASTRAL PULSE KNUCKLE' },
     sprite: 'hero_knuckle',
-    accent: '#ff4d8d',
+    accent: '#db2777',
     tagline: { ko: '초근접 연타', en: 'RAPID JABS' },
     desc: {
       ko: '현실에선 회식 자리에서도 아무도 안 무서워하는 주먹. 차원에선 성광이 감긴 연타. 사거리는 짧지만 처리량이 압도적.',
@@ -162,7 +162,7 @@ export const WEAPON_ORDER = ['neon_cutter', 'signal_bow', 'arc_bat', 'pulse_knuc
  * ========================================================================= */
 export const SKILLS = {
   overclock: {
-    id: 'overclock', code: 'OC', accent: '#ffcc55',
+    id: 'overclock', code: 'OC', accent: '#92400e',
     name: { ko: '오버클럭', en: 'OVERCLOCK' },
     epithet: { ko: '오버클럭 마검', en: 'OVERCLOCKED BLADE' },
     mundane: { ko: '현실에선 그냥 키보드 매크로', en: 'Just a keyboard macro back home' },
@@ -170,7 +170,7 @@ export const SKILLS = {
     mpCost: 10, cooldown: 12, duration: 6, attackSpeed: 0.45, kind: 'buff',
   },
   emp_pulse: {
-    id: 'emp_pulse', code: 'EP', accent: '#4d8dff',
+    id: 'emp_pulse', code: 'EP', accent: '#2563eb',
     name: { ko: 'EMP 펄스', en: 'EMP PULSE' },
     epithet: { ko: '뇌광의 EMP', en: 'THUNDER EMP' },
     mundane: { ko: '현실에선 지하철에서 핸드폰이 터질 뻔한 그 신호', en: 'The signal that killed your phone on the subway' },
@@ -178,7 +178,7 @@ export const SKILLS = {
     mpCost: 12, cooldown: 4.5, damage: 34, radius: 170, slow: 0.5, duration: 2.5, kind: 'nova',
   },
   neon_barrier: {
-    id: 'neon_barrier', code: 'NB', accent: '#2de2ff',
+    id: 'neon_barrier', code: 'NB', accent: '#0891b2',
     name: { ko: '네온 배리어', en: 'NEON BARRIER' },
     epithet: { ko: '성벽의 네온', en: 'NEON BULWARK' },
     mundane: { ko: '현실에선 우산 대신 든 텀블러 뚜껑', en: 'A tumbler lid instead of an umbrella' },
@@ -186,7 +186,7 @@ export const SKILLS = {
     mpCost: 16, cooldown: 11, shield: 70, duration: 5, kind: 'shield',
   },
   chain_arc: {
-    id: 'chain_arc', code: 'CA', accent: '#c06bff',
+    id: 'chain_arc', code: 'CA', accent: '#7c3aed',
     name: { ko: '체인 아크', en: 'CHAIN ARC' },
     epithet: { ko: '연쇄 뇌광', en: 'CHAINED THUNDER' },
     mundane: { ko: '현실에선 사무실 멀티탭 과부하', en: 'An overloaded power strip at the office' },
@@ -194,7 +194,7 @@ export const SKILLS = {
     mpCost: 10, cooldown: 3.2, damage: 36, chains: 3, range: 520, falloff: 0.8, kind: 'chain',
   },
   phase_dash: {
-    id: 'phase_dash', code: 'PD', accent: '#ff4d8d',
+    id: 'phase_dash', code: 'PD', accent: '#db2777',
     name: { ko: '위상 도약', en: 'PHASE DASH' },
     epithet: { ko: '그림자 도약', en: 'SHADOW STEP' },
     mundane: { ko: '현실에선 지각 직전 계단 3칸 뛰기', en: 'Skipping three stairs to avoid being late' },
@@ -202,7 +202,7 @@ export const SKILLS = {
     mpCost: 8, cooldown: 3.8, damage: 28, distance: 210, radius: 72, kind: 'dash',
   },
   nanite_swarm: {
-    id: 'nanite_swarm', code: 'NS', accent: '#3ef2a0',
+    id: 'nanite_swarm', code: 'NS', accent: '#15803d',
     name: { ko: '나나이트 스웜', en: 'NANITE SWARM' },
     epithet: { ko: '나노 폭풍', en: 'NANO STORM' },
     mundane: { ko: '현실에선 책상 위 먼지떨이', en: 'A desk duster back home' },
@@ -210,7 +210,7 @@ export const SKILLS = {
     mpCost: 14, cooldown: 6.5, dps: 26, radius: 140, duration: 5, kind: 'cloud',
   },
   orbital_strike: {
-    id: 'orbital_strike', code: 'OS', accent: '#ff9f43',
+    id: 'orbital_strike', code: 'OS', accent: '#ea580c',
     name: { ko: '궤도 타격', en: 'ORBITAL STRIKE' },
     epithet: { ko: '성좌 강림', en: 'CONSTELLATION FALL' },
     mundane: { ko: '현실에선 윗집 물건 떨어지는 소리', en: 'The upstairs neighbor dropping something' },
@@ -218,7 +218,7 @@ export const SKILLS = {
     mpCost: 18, cooldown: 9, damage: 130, radius: 172, delay: 0.6, kind: 'strike',
   },
   plasma_bolt: {
-    id: 'plasma_bolt', code: 'PB', accent: '#5ee6ff',
+    id: 'plasma_bolt', code: 'PB', accent: '#0891b2',
     name: { ko: '플라즈마 볼트', en: 'PLASMA BOLT' },
     epithet: { ko: '성광의 창', en: 'LANCE OF STARLIGHT' },
     mundane: { ko: '현실에선 형광등 깜빡임', en: 'A flickering fluorescent light' },
@@ -250,11 +250,11 @@ export const ENEMY_TYPES = {
   },
   signal_ghoul: {
     id: 'signal_ghoul', name: { ko: '시그널 구울', en: 'SIGNAL GHOUL' }, sprite: 'mob_ghoul',
-    hp: 82, speed: 64, damage: 13, radius: 19, xp: 5, color: '#8f9bb3', shape: 'humanoid',
+    hp: 82, speed: 64, damage: 13, radius: 19, xp: 5, color: '#64748b', shape: 'humanoid',
   },
   null_wraith: {
     id: 'null_wraith', name: { ko: '널 레이스', en: 'NULL WRAITH' }, sprite: 'mob_wraith',
-    hp: 128, speed: 46, damage: 15, radius: 21, xp: 8, color: '#9fd8ff', shape: 'ghost',
+    hp: 128, speed: 46, damage: 15, radius: 21, xp: 8, color: '#38bdf8', shape: 'ghost',
   },
   scrap_ogre: {
     id: 'scrap_ogre', name: { ko: '스크랩 오우거', en: 'SCRAP OGRE' }, sprite: 'mob_ogre',
@@ -402,7 +402,7 @@ export const LENS_CARDS = {
 export const SPRITES = {
   hero_cutter: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#0a0c14', 'c': '#2de2ff', 'h': '#1f6f7a', 's': '#f2c49b', 'm': '#12303c', 'd': '#0a1a22' },
+    palette: { '.': null, 'k': '#0a0c14', 'c': '#0891b2', 'h': '#1f6f7a', 's': '#f2c49b', 'm': '#12303c', 'd': '#0a1a22' },
     rows: [
       '................',
       '............kc..',
@@ -424,7 +424,7 @@ export const SPRITES = {
   },
   hero_bow: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#0a0c14', 'b': '#ff9f43', 'h': '#7a3a10', 's': '#f2c49b', 'm': '#3a2416', 'd': '#1e120a' },
+    palette: { '.': null, 'k': '#0a0c14', 'b': '#ea580c', 'h': '#7a3a10', 's': '#f2c49b', 'm': '#3a2416', 'd': '#1e120a' },
     rows: [
       '................',
       '...........kk...',
@@ -446,7 +446,7 @@ export const SPRITES = {
   },
   hero_bat: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#0a0c14', 'b': '#c06bff', 'h': '#3a1a66', 's': '#f2c49b', 'm': '#22122e', 'd': '#140a1c' },
+    palette: { '.': null, 'k': '#0a0c14', 'b': '#7c3aed', 'h': '#3a1a66', 's': '#f2c49b', 'm': '#22122e', 'd': '#140a1c' },
     rows: [
       '................',
       '..........kk....',
@@ -468,7 +468,7 @@ export const SPRITES = {
   },
   hero_knuckle: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#0a0c14', 'w': '#ff4d8d', 'h': '#ff88b8', 's': '#f2c49b', 'm': '#32122a', 'd': '#1c0a18' },
+    palette: { '.': null, 'k': '#0a0c14', 'w': '#db2777', 'h': '#ff88b8', 's': '#f2c49b', 'm': '#32122a', 'd': '#1c0a18' },
     rows: [
       '................',
       '................',
@@ -556,7 +556,7 @@ export const SPRITES = {
   },
   mob_ghoul: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#0c0a10', 'g': '#8f9bb3', 'w': '#ffd166' },
+    palette: { '.': null, 'k': '#0c0a10', 'g': '#64748b', 'w': '#ffd166' },
     rows: [
       '................',
       '................',
@@ -578,7 +578,7 @@ export const SPRITES = {
   },
   mob_wraith: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#081018', 'w': '#9fd8ff' },
+    palette: { '.': null, 'k': '#081018', 'w': '#38bdf8' },
     rows: [
       '................',
       '......kkkk......',
@@ -630,7 +630,7 @@ export const SPRITES = {
   },
   boss_warden: {
     w: 24, h: 24,
-    palette: { '.': null, 'k': '#08060f', 'b': '#4b3a8f', 'w': '#ff2d6f', 'p': '#2de2ff' },
+    palette: { '.': null, 'k': '#08060f', 'b': '#4b3a8f', 'w': '#ff2d6f', 'p': '#0891b2' },
     rows: [
       '........................',
       '...kk..............kk...',
@@ -660,7 +660,7 @@ export const SPRITES = {
   },
   item_shard: {
     w: 8, h: 8,
-    palette: { '.': null, 'k': '#062028', 'c': '#2de2ff', 'w': '#eaffff' },
+    palette: { '.': null, 'k': '#062028', 'c': '#0891b2', 'w': '#eaffff' },
     rows: [
       '...kk...',
       '..kcck..',
@@ -690,7 +690,7 @@ export const SPRITES = {
   },
   item_mp: {
     w: 10, h: 10,
-    palette: { '.': null, 'k': '#040a1a', 'b': '#4d8dff', 'w': '#dcecff', 'd': '#2a4fa0' },
+    palette: { '.': null, 'k': '#040a1a', 'b': '#2563eb', 'w': '#dcecff', 'd': '#2a4fa0' },
     rows: [
       '..k....k..',
       '..kkkkkk..',
@@ -706,7 +706,7 @@ export const SPRITES = {
   },
   item_book: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#061018', 'b': '#173a4d', 'c': '#2de2ff', 'w': '#0d2233' },
+    palette: { '.': null, 'k': '#061018', 'b': '#173a4d', 'c': '#0891b2', 'w': '#0d2233' },
     rows: [
       '................',
       '..kkkkkkkkkkkk..',
@@ -728,7 +728,7 @@ export const SPRITES = {
   },
   item_awaken: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#1a1206', 'g': '#ffcc55', 'w': '#fff6d6' },
+    palette: { '.': null, 'k': '#1a1206', 'g': '#d97706', 'w': '#fff6d6' },
     rows: [
       '................',
       '.......kk.......',
@@ -750,7 +750,7 @@ export const SPRITES = {
   },
   item_relic: {
     w: 16, h: 16,
-    palette: { '.': null, 'k': '#100a1c', 'v': '#b06bff', 'w': '#f0e0ff' },
+    palette: { '.': null, 'k': '#100a1c', 'v': '#7c3aed', 'w': '#f0e0ff' },
     rows: [
       '................',
       '......kkkk......',

@@ -662,7 +662,7 @@ class Game {
 
   _buildProps() {
     const rng = mulberry32(20261210);
-    const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'sign', 'crate', 'roadline', 'roadline'];
+    const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'sign', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
     this.props = [];
     for (let i = 0; i < 640; i++) {
       this.props.push({
@@ -916,13 +916,13 @@ class Game {
           pierce: stats.pierce,
           hitsLeft: 1 + stats.pierce,
           hitIds: new Set(),
-          color: '#ffd166',
+          color: '#f59e0b',
           kind: 'arrow',
           life: 1.2,
           angle: a,
         });
       }
-      this._effect({ kind: 'muzzle', x: p.x + Math.cos(angle) * 20, y: p.y + Math.sin(angle) * 20, angle, t: 0, dur: 0.12, color: '#ffd166' });
+      this._effect({ kind: 'muzzle', x: p.x + Math.cos(angle) * 20, y: p.y + Math.sin(angle) * 20, angle, t: 0, dur: 0.12, color: '#f59e0b' });
       this._gainWeaponProf(1, 0);
       return;
     }
@@ -931,8 +931,8 @@ class Game {
       hits = this._damageArc(angle, stats.arc, stats.range, stats.damage, 320, stats.stun);
       const ringR = stats.splash * (1 + p.weaponProf.level * 0.01);
       this._damageCircle(p.x, p.y, ringR, stats.damage * stats.ringDamage, 260);
-      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 24, r1: ringR, t: 0, dur: 0.35, color: '#c06bff' });
-      this._effect({ kind: 'slash', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.2, color: '#c06bff' });
+      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 24, r1: ringR, t: 0, dur: 0.35, color: '#7c3aed' });
+      this._effect({ kind: 'slash', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.2, color: '#7c3aed' });
       this.shake = Math.min(6, this.shake + 1.6);
       this._gainWeaponProf(1, hits);
       return;
@@ -942,7 +942,7 @@ class Game {
       for (let i = 0; i < stats.hits; i++) {
         const a = angle + rand(-0.12, 0.12);
         hits += this._damageArc(a, stats.arc, stats.range, stats.damage, 60, 0);
-        this._effect({ kind: 'jab', x: p.x + Math.cos(a) * 34, y: p.y + Math.sin(a) * 34, angle: a, t: 0, dur: 0.1, color: '#ff4d8d' });
+        this._effect({ kind: 'jab', x: p.x + Math.cos(a) * 34, y: p.y + Math.sin(a) * 34, angle: a, t: 0, dur: 0.1, color: '#db2777' });
       }
       if (stats.lunge > 0) {
         p.x += Math.cos(angle) * stats.lunge;
@@ -954,10 +954,10 @@ class Game {
 
     /* 네온 커터 기본 */
     hits = this._damageArc(angle, stats.arc, stats.range, stats.damage, 160, 0);
-    this._effect({ kind: 'slash', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.18, color: '#2de2ff' });
+    this._effect({ kind: 'slash', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.18, color: '#0e7490' });
     if (stats.shockwave) {
       this._damageCircle(p.x, p.y, stats.range * 1.1, stats.damage * 0.45, 120);
-      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: stats.range * 1.1, t: 0, dur: 0.3, color: '#2de2ff' });
+      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: stats.range * 1.1, t: 0, dur: 0.3, color: '#0e7490' });
     }
     if (stats.hits > 1) {
       this._pendingSlashes = this._pendingSlashes || [];
@@ -1005,7 +1005,7 @@ class Game {
       p.weaponProf.points -= cfg.pointsPerLevel;
       p.weaponProf.level++;
       this._toast(`무기 숙련도 LV.${p.weaponProf.level} — 피해·공격속도 상승`, 'prof');
-      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 70, t: 0, dur: 0.4, color: '#7ef0ff' });
+      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 70, t: 0, dur: 0.4, color: '#0284c7' });
     }
   }
 
@@ -1050,7 +1050,7 @@ class Game {
     switch (def.kind) {
       case 'buff':
         p.overclock = def.duration;
-        this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 16, r1: 90, t: 0, dur: 0.4, color: '#ffcc55' });
+        this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 16, r1: 90, t: 0, dur: 0.4, color: '#d97706' });
         this._toast('오버클럭 — 공격 속도 +45%', 'skill');
         break;
       case 'nova':
@@ -1061,13 +1061,13 @@ class Game {
             e.slowTimer = def.duration;
           }
         }
-        this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: def.radius, t: 0, dur: 0.45, color: '#4d8dff' });
+        this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: def.radius, t: 0, dur: 0.45, color: '#2563eb' });
         this.shake = Math.min(6, this.shake + 2);
         break;
       case 'shield':
         p.shield = Math.max(p.shield, def.shield * power);
         p.shieldTimer = def.duration;
-        this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 28, r1: 52, t: 0, dur: 0.5, color: '#2de2ff' });
+        this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 28, r1: 52, t: 0, dur: 0.5, color: '#0e7490' });
         this._toast(`네온 배리어 ${Math.round(def.shield * power)}`, 'skill');
         break;
       case 'chain': {
@@ -1078,7 +1078,7 @@ class Game {
         let prev = { x: p.x, y: p.y };
         for (let i = 0; i < def.chains && src; i++) {
           hitSet.add(src.id);
-          this._effect({ kind: 'bolt', x1: prev.x, y1: prev.y, x2: src.x, y2: src.y, t: 0, dur: 0.18, color: '#c06bff' });
+          this._effect({ kind: 'bolt', x1: prev.x, y1: prev.y, x2: src.x, y2: src.y, t: 0, dur: 0.18, color: '#7c3aed' });
           this._damageEnemy(src, dmg, {});
           prev = { x: src.x, y: src.y };
           dmg *= def.falloff;
@@ -1100,7 +1100,7 @@ class Game {
         p.x += Math.cos(dir) * def.distance;
         p.y += Math.sin(dir) * def.distance;
         p.invuln = Math.max(p.invuln, 0.3);
-        this._effect({ kind: 'dash', x1: from.x, y1: from.y, x2: p.x, y2: p.y, t: 0, dur: 0.25, color: '#ff4d8d' });
+        this._effect({ kind: 'dash', x1: from.x, y1: from.y, x2: p.x, y2: p.y, t: 0, dur: 0.25, color: '#db2777' });
         this._damageCircle(p.x, p.y, def.radius, def.damage * power, 180);
         break;
       }
@@ -1118,7 +1118,7 @@ class Game {
           vx: Math.cos(angle) * def.speed,
           vy: Math.sin(angle) * def.speed,
           r: 7, damage: def.damage * power, pierce: 0, hitsLeft: 1,
-          hitIds: new Set(), color: '#5ee6ff', kind: 'plasma', life: 1.4, angle,
+          hitIds: new Set(), color: '#0891b2', kind: 'plasma', life: 1.4, angle,
           homing: true, targetId: this._nearestEnemy(def.range) ? this._nearestEnemy(def.range).id : null,
           splash: def.splash,
         });
@@ -1221,7 +1221,7 @@ class Game {
         e.pulseTimer -= dt;
         if (e.pulseTimer <= 0) {
           e.pulseTimer = 5.5;
-          this._effect({ kind: 'ring', x: e.x, y: e.y, r0: 30, r1: 250, t: 0, dur: 0.7, color: '#ff2d6f' });
+          this._effect({ kind: 'ring', x: e.x, y: e.y, r0: 30, r1: 250, t: 0, dur: 0.7, color: '#be123c' });
           if (Math.hypot(p.x - e.x, p.y - e.y) < 250) this._hurtPlayer(e.damage * 0.55);
         }
       }
@@ -1250,8 +1250,8 @@ class Game {
     p.invuln = CONFIG.player.invulnerabilitySec;
     this.shake = Math.min(10, this.shake + 3);
     this.flash = 1;
-    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 18, r1: 46, t: 0, dur: 0.25, color: '#ff4d6d' });
-    this._text(p.x, p.y - 30, `-${Math.round(dmg)}`, '#ff6b81');
+    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 18, r1: 46, t: 0, dur: 0.25, color: '#dc2626' });
+    this._text(p.x, p.y - 30, `-${Math.round(dmg)}`, '#d61f3d');
     if (p.hp <= 0) this._onDeath();
   }
 
@@ -1265,7 +1265,7 @@ class Game {
       e.kvy += Math.sin(angle) * knockback;
     }
     if (stun) e.slowPct = Math.max(e.slowPct, 0.9), e.slowTimer = Math.max(e.slowTimer, stun);
-    this._text(e.x + rand(-6, 6), e.y - e.r - 4, `${Math.round(amount)}`, e.elite ? '#ffd166' : '#eaf6ff', e.elite ? 15 : 12);
+    this._text(e.x + rand(-6, 6), e.y - e.r - 4, `${Math.round(amount)}`, e.elite ? '#92400e' : '#1b2330', e.elite ? 15 : 12);
     if (e.hp <= 0) this._killEnemy(e);
   }
 
@@ -1273,7 +1273,7 @@ class Game {
     e.dead = true;
     this.stats.kills++;
     this.state.killCount++;
-    this._effect({ kind: 'burst', x: e.x, y: e.y, r0: 4, r1: e.r * 2.2, t: 0, dur: 0.3, color: e.boss ? '#ff2d6f' : '#5cd6ff' });
+    this._effect({ kind: 'burst', x: e.x, y: e.y, r0: 4, r1: e.r * 2.2, t: 0, dur: 0.3, color: e.boss ? '#be123c' : '#0284c7' });
     if (Math.random() < DROPS.xpChance) this._spawnGem(e.x, e.y, e.xp);
     if (Math.random() < DROPS.hpChance) this._spawnPickup(e.x, e.y, 'hp');
     if (Math.random() < DROPS.mpChance) this._spawnPickup(e.x, e.y, 'mp');
@@ -1371,7 +1371,7 @@ class Game {
       if (!s.fired && s.t >= s.delay) {
         s.fired = true;
         this._damageCircle(s.x, s.y, s.r, s.damage, 260);
-        this._effect({ kind: 'strike', x: s.x, y: s.y, r0: 10, r1: s.r, t: 0, dur: 0.45, color: '#ff9f43' });
+        this._effect({ kind: 'strike', x: s.x, y: s.y, r0: 10, r1: s.r, t: 0, dur: 0.45, color: '#ea580c' });
         this.shake = Math.min(9, this.shake + 4);
       }
       if (s.t > s.delay + 0.6) s.dead = true;
@@ -1410,7 +1410,7 @@ class Game {
       if (d < grab * 0.55) {
         g.dead = true;
         this._gainXp(g.value);
-        this._effect({ kind: 'spark', x: g.x, y: g.y, t: 0, dur: 0.2, color: '#7ef0ff' });
+        this._effect({ kind: 'spark', x: g.x, y: g.y, t: 0, dur: 0.2, color: '#0284c7' });
       }
     }
     this.gems = this.gems.filter((g) => !g.dead);
@@ -1465,7 +1465,7 @@ class Game {
     const milestone = w.milestones.find((m) => m.lv === p.level);
     const bonus = `피해 +${Math.round(w.perLevel.damage * 100)}% · 쿨타임 ${Math.round(w.perLevel.cooldown * 100)}%`;
     this._banner(`LV.${p.level} — 기본 공격 강화`, milestone ? `${bonus} · ${milestone.label.ko}` : bonus, 1800);
-    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 12, r1: 110, t: 0, dur: 0.45, color: '#ffcc55' });
+    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 12, r1: 110, t: 0, dur: 0.45, color: '#d97706' });
     this._buildSkillSlots();
   }
 
@@ -1499,7 +1499,7 @@ class Game {
       p.maxHp = Math.round(p.maxHp * (1 + AWAKENING.stats.maxHpMul));
       p.hp = Math.min(p.maxHp, p.hp + 30);
       this._banner('각 성', `스킬 슬롯 ${CONFIG.skillSlots.base} → ${p.slotCap} 확장 · 기본 공격 피해 +10%`, 3600);
-      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 16, r1: 180, t: 0, dur: 0.7, color: '#ffcc55' });
+      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 16, r1: 180, t: 0, dur: 0.7, color: '#d97706' });
       this.shake = 5;
       this._buildSkillSlots();
       this._toast('평행세계의 힘이 깨어났습니다', 'lens', 3200);
@@ -1521,7 +1521,7 @@ class Game {
       }
     }
     this._toast(`유물 획득 — ${relic.name.ko} (${relic.desc.ko})`, 'prof', 3200);
-    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 100, t: 0, dur: 0.5, color: '#b06bff' });
+    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 100, t: 0, dur: 0.5, color: '#7c3aed' });
   }
 
   /* -------------------------------------------------------- 비밀 스팟 */
@@ -1572,7 +1572,7 @@ class Game {
     this.state.markers = this.secretMarkers;
     this.state.spots = this.secretMarkers;
     this._toast(`차원 균열 감지 — ${spot.itemDrop ? spot.itemDrop.name : '미확인 유물'} (${spot.distanceM}m)`, 'lens', 3600);
-    this._effect({ kind: 'ring', x: marker.x, y: marker.y, r0: 6, r1: 90, t: 0, dur: 0.8, color: '#ffcc55' });
+    this._effect({ kind: 'ring', x: marker.x, y: marker.y, r0: 6, r1: 90, t: 0, dur: 0.8, color: '#d97706' });
   }
 
   async _claimSpot(marker) {
@@ -1587,7 +1587,7 @@ class Game {
         this.state.spots = this.secretMarkers;
         this.stats.items++;
         this._grantServerItem(res.itemDrop || marker.itemDrop);
-        this._effect({ kind: 'ring', x: marker.x, y: marker.y, r0: 10, r1: 160, t: 0, dur: 0.7, color: '#ffcc55' });
+        this._effect({ kind: 'ring', x: marker.x, y: marker.y, r0: 10, r1: 160, t: 0, dur: 0.7, color: '#d97706' });
       } else {
         marker.retryAt = this.state.t + 3;
         this._toast(`균열 획득 실패 — ${res && res.code || 'UNKNOWN'}`, 'warn');
@@ -1639,7 +1639,7 @@ class Game {
       if (p.distanceM <= CONFIG.scouter.radarRadiusM) {
         const persona = MUNDANE_PERSONAS[Math.abs(p.playerId.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % MUNDANE_PERSONAS.length];
         this._toast(`근처에 플레이어 감지 — LV.${p.level} · ${p.distanceM}m · 현실: ${persona.ko}`, 'nearby', 3600);
-        this._effect({ kind: 'ring', x: this.player.x, y: this.player.y, r0: 30, r1: 120, t: 0, dur: 0.6, color: '#2de2ff' });
+        this._effect({ kind: 'ring', x: this.player.x, y: this.player.y, r0: 30, r1: 120, t: 0, dur: 0.6, color: '#0e7490' });
       }
     }
   }
@@ -1771,7 +1771,7 @@ class Game {
     ctx.clearRect(0, 0, size, size);
     const cx = size / 2;
     const cy = size / 2;
-    ctx.strokeStyle = 'rgba(45,226,255,0.25)';
+    ctx.strokeStyle = 'rgba(14,116,144,0.4)';
     ctx.lineWidth = 1;
     for (let r = 14; r <= 44; r += 15) {
       ctx.beginPath();
@@ -1789,11 +1789,11 @@ class Game {
     for (const m of this.secretMarkers) {
       const d = Math.hypot(m.x - this.player.x, m.y - this.player.y) * CONFIG.world.metersPerUnit;
       const bearing = norm360(Math.atan2(m.x - this.player.x, -(m.y - this.player.y)) / RAD);
-      plot(bearing, d, '#ffcc55', 3);
+      plot(bearing, d, '#92400e', 3);
     }
-    for (const np of this.state.nearby) plot(np.bearingDeg, np.distanceM, '#2de2ff', 2);
+    for (const np of this.state.nearby) plot(np.bearingDeg, np.distanceM, '#0e7490', 2);
     /* 플레이어 */
-    ctx.fillStyle = '#eaf6ff';
+    ctx.fillStyle = '#1b2330';
     ctx.fillRect(cx - 1, cy - 1, 3, 3);
   }
 
@@ -1821,7 +1821,7 @@ class Game {
         if (s.t <= 0 && !s.done) {
           s.done = true;
           this._damageArc(s.angle, s.arc, s.range, s.damage, 140, 0);
-          this._effect({ kind: 'slash', x: this.player.x, y: this.player.y, angle: s.angle, arc: s.arc * RAD, range: s.range, t: 0, dur: 0.16, color: '#2de2ff' });
+          this._effect({ kind: 'slash', x: this.player.x, y: this.player.y, angle: s.angle, arc: s.arc * RAD, range: s.range, t: 0, dur: 0.16, color: '#0e7490' });
         }
       }
       this._pendingSlashes = this._pendingSlashes.filter((s) => !s.done);
@@ -1859,7 +1859,7 @@ class Game {
   }
 
   _sfxScan() {
-    this._effect({ kind: 'ring', x: this.player ? this.player.x : 0, y: this.player ? this.player.y : 0, r0: 10, r1: 120, t: 0, dur: 0.5, color: '#2de2ff' });
+    this._effect({ kind: 'ring', x: this.player ? this.player.x : 0, y: this.player ? this.player.y : 0, r0: 10, r1: 120, t: 0, dur: 0.5, color: '#0e7490' });
   }
 
   /* ------------------------------------------------------------ 스카우터 */
@@ -2045,20 +2045,20 @@ class Game {
     for (let i = 0; i < 30; i++) {
       const x = ((i * 137 + t * 16) % (W + 40)) - 20;
       const y = ((i * 211 + t * 28 + Math.sin(t + i) * 20) % (H + 40)) - 20;
-      ctx.fillStyle = i % 4 === 0 ? 'rgba(255,204,85,0.20)' : 'rgba(45,226,255,0.16)';
+      ctx.fillStyle = i % 4 === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(180,83,9,0.18)';
       ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
     }
   }
 
   _drawGround(ctx, W, H, ox, oy) {
-    ctx.fillStyle = '#070a12';
+    ctx.fillStyle = '#c2bba9';
     ctx.fillRect(0, 0, W, H);
 
     /* 아스팔트 그리드 */
     const grid = 96;
     const startX = ((-ox % grid) + grid) % grid;
     const startY = ((-oy % grid) + grid) % grid;
-    ctx.strokeStyle = 'rgba(45,226,255,0.055)';
+    ctx.strokeStyle = 'rgba(27,35,48,0.12)';
     ctx.lineWidth = 1;
     for (let x = startX; x < W; x += grid) {
       ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, H); ctx.stroke();
@@ -2067,7 +2067,7 @@ class Game {
       ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(W, Math.round(y) + 0.5); ctx.stroke();
     }
     /* 큰 격자 */
-    ctx.strokeStyle = 'rgba(255,77,141,0.05)';
+    ctx.strokeStyle = 'rgba(27,35,48,0.07)';
     for (let x = (( -ox % 480) + 480) % 480; x < W; x += 480) {
       ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, H); ctx.stroke();
     }
@@ -2085,16 +2085,21 @@ class Game {
         const bx = gx * CELL + (CELL - BLOCK) / 2 + ox;
         const by = gy * CELL + (CELL - BLOCK) / 2 + oy;
         if (bx > W || by > H || bx + BLOCK < 0 || by + BLOCK < 0) continue;
-        ctx.fillStyle = '#0a121e';
+        ctx.fillStyle = '#d6cfbd';
         ctx.fillRect(Math.round(bx), Math.round(by), BLOCK, BLOCK);
-        ctx.strokeStyle = 'rgba(45,226,255,0.10)';
+        ctx.strokeStyle = 'rgba(27,35,48,0.28)';
         ctx.lineWidth = 2;
         ctx.strokeRect(Math.round(bx) + 1, Math.round(by) + 1, BLOCK - 2, BLOCK - 2);
-        ctx.fillStyle = 'rgba(255,77,141,0.10)';
+        ctx.fillStyle = 'rgba(219,39,119,0.28)';
         ctx.fillRect(Math.round(bx), Math.round(by), 18, 2);
         ctx.fillRect(Math.round(bx), Math.round(by), 2, 18);
-        ctx.fillStyle = 'rgba(45,226,255,0.07)';
+        ctx.fillStyle = 'rgba(27,35,48,0.20)';
         ctx.fillRect(Math.round(bx + BLOCK / 2 - 30), Math.round(by + BLOCK / 2 - 1), 60, 2);
+        /* 횡단보도 — 보도블록 남쪽 가장자리 흰 줄무늬 */
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let i = 0; i < 5; i++) {
+          ctx.fillRect(Math.round(bx + 16 + i * 76), Math.round(by + BLOCK - 30), 40, 14);
+        }
       }
     }
   }
@@ -2105,12 +2110,12 @@ class Game {
       const y = pr.y + oy;
       if (x < -120 || x > W + 120 || y < -120 || y > H + 120) continue;
       if (pr.kind === 'puddle') {
-        ctx.fillStyle = pr.hue > 0.5 ? 'rgba(45,226,255,0.10)' : 'rgba(255,77,141,0.09)';
+        ctx.fillStyle = pr.hue > 0.5 ? 'rgba(125,180,220,0.45)' : 'rgba(125,180,220,0.35)';
         ctx.beginPath();
         ctx.ellipse(x, y, pr.r, pr.r * 0.45, 0, 0, TAU);
         ctx.fill();
       } else if (pr.kind === 'crack') {
-        ctx.strokeStyle = 'rgba(160,190,230,0.10)';
+        ctx.strokeStyle = 'rgba(60,70,85,0.35)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -2118,27 +2123,38 @@ class Game {
         ctx.lineTo(x + pr.r * 0.2, y + pr.r * 0.8);
         ctx.stroke();
       } else if (pr.kind === 'manhole') {
-        ctx.strokeStyle = 'rgba(140,170,210,0.16)';
+        ctx.strokeStyle = 'rgba(60,70,85,0.5)';
         ctx.lineWidth = 2;
         ctx.strokeRect(Math.round(x - 12), Math.round(y - 8), 24, 16);
       } else if (pr.kind === 'lamp') {
-        ctx.fillStyle = 'rgba(255,204,85,0.12)';
+        ctx.fillStyle = 'rgba(90,100,115,0.5)';
         ctx.fillRect(Math.round(x - 3), Math.round(y - 46), 6, 46);
-        ctx.fillStyle = 'rgba(255,204,85,0.85)';
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
         ctx.fillRect(Math.round(x - 4), Math.round(y - 52), 8, 6);
         const g = ctx.createRadialGradient(x, y - 50, 2, x, y - 50, 70);
-        g.addColorStop(0, 'rgba(255,204,85,0.18)');
+        g.addColorStop(0, 'rgba(255,255,255,0)');
         g.addColorStop(1, 'rgba(255,204,85,0)');
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(x, y - 50, 70, 0, TAU); ctx.fill();
       } else if (pr.kind === 'sign') {
-        ctx.fillStyle = pr.hue > 0.5 ? 'rgba(45,226,255,0.5)' : 'rgba(255,77,141,0.45)';
+        ctx.fillStyle = pr.hue > 0.66 ? 'rgba(244,114,182,0.9)' : pr.hue > 0.33 ? 'rgba(45,212,191,0.9)' : 'rgba(253,224,71,0.9)';
         ctx.fillRect(Math.round(x - 14), Math.round(y - 22), 28, 8);
       } else if (pr.kind === 'roadline') {
-        ctx.fillStyle = 'rgba(255,204,85,0.10)';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.fillRect(Math.round(x - 34), Math.round(y), 68, 2);
+      } else if (pr.kind === 'tree') {
+        /* 가로수 + 잎 그늘 (낮 도시, 도트 블록 캐노피) */
+        ctx.fillStyle = 'rgba(27,35,48,0.18)';
+        ctx.fillRect(Math.round(x - 2), Math.round(y + 2), Math.round(pr.r * 1.6), Math.round(pr.r * 0.6));
+        ctx.fillStyle = '#6b4a2a';
+        ctx.fillRect(Math.round(x - 3), Math.round(y - 26), 6, 26);
+        ctx.fillStyle = '#2f9e44';
+        ctx.fillRect(Math.round(x - 12), Math.round(y - 46), 24, 12);
+        ctx.fillStyle = '#40c057';
+        ctx.fillRect(Math.round(x - 8), Math.round(y - 50), 16, 6);
+        ctx.fillRect(Math.round(x + 2), Math.round(y - 44), 10, 6);
       } else {
-        ctx.fillStyle = 'rgba(120,140,170,0.10)';
+        ctx.fillStyle = 'rgba(90,100,115,0.30)';
         ctx.fillRect(Math.round(x - 8), Math.round(y - 8), 16, 16);
       }
     }
@@ -2152,18 +2168,18 @@ class Game {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(m.t * 0.7);
-      ctx.strokeStyle = 'rgba(255,204,85,0.9)';
+      ctx.strokeStyle = 'rgba(180,83,9,0.9)';
       ctx.lineWidth = 2;
       const r = 22 * pulse;
       ctx.strokeRect(-r / 2, -r / 2, r, r);
       ctx.restore();
-      ctx.fillStyle = 'rgba(255,204,85,0.14)';
+      ctx.fillStyle = 'rgba(180,83,9,0.12)';
       ctx.beginPath(); ctx.arc(x, y, 46 * pulse, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffcc55';
+      ctx.fillStyle = '#92400e';
       ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center';
       ctx.fillText('차원 균열', x, y - 34);
-      ctx.fillStyle = 'rgba(255,230,180,0.85)';
+      ctx.fillStyle = 'rgba(124,69,3,0.9)';
       ctx.font = '10px ui-monospace, Menlo, monospace';
       ctx.fillText(m.itemDrop ? m.itemDrop.name : '미확인 유물', x, y + 40);
     }
@@ -2184,7 +2200,7 @@ class Game {
       const y = it.y + oy + Math.sin(it.t * 3 + it.bob) * 3;
       if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
       if (it.big) {
-        ctx.fillStyle = it.kind === 'awakening' ? 'rgba(255,204,85,0.16)' : 'rgba(45,226,255,0.14)';
+        ctx.fillStyle = it.kind === 'awakening' ? 'rgba(255,204,85,0.16)' : 'rgba(8,145,178,0.18)';
         ctx.beginPath(); ctx.arc(x, y, 26 + Math.sin(it.t * 3) * 3, 0, TAU); ctx.fill();
       }
       const sprite = it.kind === 'hp' ? 'item_hp' : it.kind === 'mp' ? 'item_mp'
@@ -2248,7 +2264,7 @@ class Game {
         const bw = e.r * 2;
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(x - bw / 2, y - e.r - 18, bw, 4);
-        ctx.fillStyle = e.boss ? '#ff2d6f' : '#ffb35c';
+        ctx.fillStyle = e.boss ? '#be123c' : '#ffb35c';
         ctx.fillRect(x - bw / 2, y - e.r - 18, bw * clamp(e.hp / e.maxHp, 0, 1), 4);
       }
     }
@@ -2288,12 +2304,12 @@ class Game {
     ctx.beginPath(); ctx.ellipse(x, y + 26, 16, 5, 0, 0, TAU); ctx.fill();
 
     /* 차원 오라 */
-    const aura = p.awakened ? 'rgba(255,204,85,0.16)' : 'rgba(45,226,255,0.10)';
+    const aura = p.awakened ? 'rgba(255,204,85,0.16)' : 'rgba(8,145,178,0.12)';
     ctx.fillStyle = aura;
     ctx.beginPath(); ctx.arc(x, y, 34 + Math.sin(this.state.t * 3) * 2, 0, TAU); ctx.fill();
 
     if (p.shield > 0) {
-      ctx.strokeStyle = 'rgba(45,226,255,0.65)';
+      ctx.strokeStyle = 'rgba(8,145,178,0.7)';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, 32, 0, TAU); ctx.stroke();
     }
@@ -2417,7 +2433,7 @@ class Game {
   _drawVignette(ctx, W, H) {
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
     g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.addColorStop(1, 'rgba(27,35,48,0.14)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     if (this.flash > 0) {
