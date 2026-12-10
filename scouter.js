@@ -157,48 +157,48 @@ export class SimulatedSensorSource extends SensorSource {
     const H = this.canvas.height;
     const shift = ((heading / 360) * W * 6) % W;
 
-    /* 하늘 + 도시 실루엣 */
+    /* 낮 하늘 + 도시 실루엣 */
     const sky = c.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0a0f1e');
-    sky.addColorStop(0.55, '#131c33');
-    sky.addColorStop(1, '#0b1220');
+    sky.addColorStop(0, '#4f9fdd');
+    sky.addColorStop(0.55, '#8ec6ee');
+    sky.addColorStop(1, '#dceefb');
     c.fillStyle = sky;
     c.fillRect(0, 0, W, H);
 
     /* 원경 빌딩 (2겹 패럴랙스) */
     for (let layer = 0; layer < 2; layer++) {
       const off = (shift * (0.35 + layer * 0.5)) % W;
-      c.fillStyle = layer === 0 ? '#131a2c' : '#0e1526';
+      c.fillStyle = layer === 0 ? '#a9c4da' : '#7ea6c4';
       for (let i = -1; i < 8; i++) {
         const bw = 26 + ((i * 13 + layer * 7) % 18);
         const bh = 40 + ((i * 29 + layer * 11) % 34);
         const bx = ((i * 37 + off) % (W + 40)) - 20;
         c.fillRect(Math.floor(bx), H * 0.52 - bh, bw, bh);
         /* 창문 불빛 */
-        c.fillStyle = layer === 0 ? 'rgba(45,226,255,0.16)' : 'rgba(255,204,85,0.10)';
+        c.fillStyle = layer === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)';
         for (let wy = 0; wy < bh - 6; wy += 6) {
           for (let wx = 2; wx < bw - 4; wx += 5) {
             if ((wx + wy + i) % 3 === 0) c.fillRect(Math.floor(bx + wx), Math.floor(H * 0.52 - bh + wy + 2), 2, 2);
           }
         }
-        c.fillStyle = layer === 0 ? '#131a2c' : '#0e1526';
+        c.fillStyle = layer === 0 ? '#a9c4da' : '#7ea6c4';
       }
     }
 
     /* 아스팔트 */
-    c.fillStyle = '#0d121d';
+    c.fillStyle = '#c9c2b2';
     c.fillRect(0, H * 0.52, W, H * 0.48);
-    c.fillStyle = '#151c2b';
+    c.fillStyle = '#a49d8a';
     c.fillRect(0, H * 0.52, W, 2);
 
     /* 차선 */
-    c.fillStyle = 'rgba(255,204,85,0.35)';
+    c.fillStyle = 'rgba(255,255,255,0.9)';
     for (let x = 0; x < W; x += 16) {
       c.fillRect(Math.floor((x + shift * 0.6) % W), H * 0.78, 10, 1);
     }
 
-    /* 네온 간판 */
-    const neon = [['#2de2ff', 0.16], ['#ff4d8d', 0.38], ['#ffcc55', 0.62]];
+    /* 파스텔 간판 */
+    const neon = [['#ff8fa3', 0.16], ['#5eead4', 0.38], ['#fde047', 0.62]];
     for (const [col, px] of neon) {
       const x = ((px * W + shift * 0.4) % W);
       c.fillStyle = col;
@@ -213,7 +213,7 @@ export class SimulatedSensorSource extends SensorSource {
       const y = H * 0.52 + (1 - p.z) * H * 0.36;
       const h = 6 + (1 - p.z) * 14;
       const x = Math.floor((p.x + shift * 0.9) % W);
-      c.fillStyle = 'rgba(8,10,16,0.9)';
+      c.fillStyle = 'rgba(27,35,48,0.85)';
       c.fillRect(x, Math.floor(y - h), Math.max(2, Math.round(h * 0.34)), Math.round(h));
       c.fillRect(x - 1, Math.floor(y - h * 0.62), Math.max(2, Math.round(h * 0.34)) + 2, Math.max(2, Math.round(h * 0.3)));
     }
@@ -221,10 +221,10 @@ export class SimulatedSensorSource extends SensorSource {
     /* 비네트 + 노이즈 */
     const vg = c.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.85);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    vg.addColorStop(1, 'rgba(27,35,48,0.14)');
     c.fillStyle = vg;
     c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(255,255,255,0.035)';
+    c.fillStyle = 'rgba(255,255,255,0.02)';
     for (let i = 0; i < 26; i++) {
       c.fillRect((Math.random() * W) | 0, (Math.random() * H) | 0, 1, 1);
     }
@@ -552,24 +552,49 @@ export class ScouterView {
     if (radar) this._drawRadar(radar);
   }
 
-  _drawFrame(ctx, W, H) {
-    /* 픽셀 코너 브래킷 */
-    ctx.strokeStyle = 'rgba(45,226,255,0.75)';
+  /* 주간 실외 시인성: 흰 스크림 + 다크 스트로크 이중 외곽 (v0.1.1) */
+  _doubleStroke(ctx, color) {
+    ctx.save();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.stroke();
     ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _scrimText(ctx, text, x, y, fill) {
+    const w = ctx.measureText(text).width;
+    const fs = parseInt(ctx.font.match(/(\d+)px/)?.[1] || '10', 10);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fillRect(Math.round(x - w / 2 - 4), Math.round(y - fs - 1), Math.round(w + 8), Math.round(fs + 5));
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(27,35,48,0.9)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  _drawFrame(ctx, W, H) {
+    /* 픽셀 코너 브래킷 — 흰 헤일로 + 딥 시안 이중 외곽 */
     const m = 10, L = 18;
     ctx.beginPath();
     ctx.moveTo(m, m + L); ctx.lineTo(m, m); ctx.lineTo(m + L, m);
     ctx.moveTo(W - m - L, m); ctx.lineTo(W - m, m); ctx.lineTo(W - m, m + L);
     ctx.moveTo(m, H - m - L); ctx.lineTo(m, H - m); ctx.lineTo(m + L, H - m);
     ctx.moveTo(W - m - L, H - m); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m, H - m - L);
-    ctx.stroke();
+    this._doubleStroke(ctx, 'rgba(14,116,144,0.9)');
 
     /* 스캔라인 */
-    ctx.fillStyle = 'rgba(45,226,255,0.045)';
+    ctx.fillStyle = 'rgba(27,35,48,0.05)';
     for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
 
     /* 방위 눈금 */
-    ctx.fillStyle = 'rgba(140,170,210,0.55)';
+    ctx.fillStyle = 'rgba(27,35,48,0.55)';
     ctx.font = '10px ui-monospace, "SFMono-Regular", Menlo, monospace';
     ctx.textAlign = 'center';
     for (let d = -60; d <= 60; d += 15) {
@@ -584,18 +609,14 @@ export class ScouterView {
     const cx = W / 2;
     const cy = H * 0.40;
     const r = 26 + Math.sin(this.t * 2) * 2;
-    ctx.strokeStyle = 'rgba(45,226,255,0.5)';
-    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
     ctx.moveTo(cx - r - 6, cy); ctx.lineTo(cx - r + 6, cy);
     ctx.moveTo(cx + r - 6, cy); ctx.lineTo(cx + r + 6, cy);
     ctx.moveTo(cx, cy - r - 6); ctx.lineTo(cx, cy - r + 6);
     ctx.moveTo(cx, cy + r - 6); ctx.lineTo(cx, cy + r + 6);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(45,226,255,0.85)';
+    this._doubleStroke(ctx, 'rgba(14,116,144,0.9)');
+    ctx.fillStyle = '#0e7490';
     ctx.fillRect(cx - 1, cy - 1, 2, 2);
   }
 
@@ -621,9 +642,7 @@ export class ScouterView {
       const preset = AVATAR_PRESETS[p.avatarPreset] || AVATAR_PRESETS.wanderer_01;
       const spriteName = revealed ? preset.sprite : preset.sprite;
 
-      /* 마커 브래킷 */
-      ctx.strokeStyle = revealed ? 'rgba(45,226,255,0.95)' : 'rgba(140,170,210,0.7)';
-      ctx.lineWidth = 1;
+      /* 마커 브래킷 — 흰 헤일로 + 딥 시안/슬레이트 이중 외곽 */
       const bw = 34, bh = 24;
       ctx.beginPath();
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -633,7 +652,7 @@ export class ScouterView {
         ctx.lineTo(bx, by);
         ctx.lineTo(bx - sx * 5, by);
       }
-      ctx.stroke();
+      this._doubleStroke(ctx, revealed ? 'rgba(14,116,144,0.95)' : 'rgba(71,85,105,0.85)');
 
       /* 스프라이트(미각성 = 회색 실루엣) */
       this.sprites.draw(ctx, spriteName, proj.x, y - 18, 2, {
@@ -641,20 +660,16 @@ export class ScouterView {
         alpha: revealed ? 1 : 0.75,
       });
 
-      /* 라벨 */
+      /* 라벨 — 흰 스크림 + 다크 스트로크 이중 외곽 (주간 실외 시인성) */
       const labelY = y + 4;
       ctx.textAlign = 'center';
       ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = revealed ? '#e8f6ff' : 'rgba(180,196,220,0.8)';
-      ctx.fillText(revealed ? `LV.${p.level} ${anonName(p.playerId)}` : '???', proj.x, labelY);
+      this._scrimText(ctx, revealed ? `LV.${p.level} ${anonName(p.playerId)}` : '???', proj.x, labelY, revealed ? '#0c4a6e' : '#475569');
       ctx.font = '9px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = revealed ? 'rgba(120,226,255,0.9)' : 'rgba(150,170,200,0.7)';
-      ctx.fillText(revealed ? `${preset.label.ko}` : '정체 분석 중', proj.x, labelY + 11);
-      ctx.fillStyle = 'rgba(200,214,235,0.75)';
-      ctx.fillText(`${p.distanceM}m`, proj.x, labelY + 21);
+      this._scrimText(ctx, revealed ? `${preset.label.ko}` : '정체 분석 중', proj.x, labelY + 11, revealed ? '#0369a1' : '#475569');
+      this._scrimText(ctx, `${p.distanceM}m`, proj.x, labelY + 21, '#1b2330');
       if (p.isAwakened && revealed) {
-        ctx.fillStyle = '#ffcc55';
-        ctx.fillText('★', proj.x + 22, labelY);
+        this._scrimText(ctx, '★', proj.x + 22, labelY, '#92400e');
       }
     }
   }
@@ -664,18 +679,21 @@ export class ScouterView {
     const side = rel > 0 ? 1 : -1;
     const x = side > 0 ? W - 40 : 40;
     const y = H * 0.42;
-    ctx.fillStyle = 'rgba(45,226,255,0.8)';
     ctx.beginPath();
     if (side > 0) {
       ctx.moveTo(x + 8, y); ctx.lineTo(x - 4, y - 6); ctx.lineTo(x - 4, y + 6);
     } else {
       ctx.moveTo(x - 8, y); ctx.lineTo(x + 4, y - 6); ctx.lineTo(x + 4, y + 6);
     }
+    ctx.closePath();
+    ctx.fillStyle = '#0e7490';
     ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.stroke();
     ctx.textAlign = 'center';
     ctx.font = '9px ui-monospace, Menlo, monospace';
-    ctx.fillStyle = 'rgba(45,226,255,0.85)';
-    ctx.fillText(`${p.distanceM}m`, Math.min(W - 22, Math.max(24, x)), y + 18);
+    this._scrimText(ctx, `${p.distanceM}m`, Math.min(W - 22, Math.max(24, x)), y + 18, '#0c4a6e');
   }
 
   _drawSpots(ctx, W, H) {
@@ -687,17 +705,18 @@ export class ScouterView {
       ctx.save();
       ctx.translate(Math.round(proj.x), Math.round(y));
       ctx.rotate(Math.PI / 4);
-      ctx.strokeStyle = `rgba(255,204,85,${pulse})`;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.strokeRect(-6, -6, 12, 12);
       ctx.lineWidth = 2;
+      ctx.strokeStyle = `rgba(180,83,9,${pulse})`;
       ctx.strokeRect(-6, -6, 12, 12);
       ctx.restore();
       ctx.textAlign = 'center';
       ctx.font = 'bold 10px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = 'rgba(255,204,85,0.95)';
-      ctx.fillText('차원 균열', proj.x, y + 24);
+      this._scrimText(ctx, '차원 균열', proj.x, y + 24, '#92400e');
       ctx.font = '9px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = 'rgba(255,230,180,0.85)';
-      ctx.fillText(`${s.distanceM}m · ${Math.round(s.bearingDeg)}°`, proj.x, y + 35);
+      this._scrimText(ctx, `${s.distanceM}m · ${Math.round(s.bearingDeg)}°`, proj.x, y + 35, '#7c4a03');
     }
   }
 
@@ -706,11 +725,11 @@ export class ScouterView {
     const p = 1 - this.scanPulse;
     const x = W * 0.06 + p * W * 0.88;
     const grad = ctx.createLinearGradient(x - 60, 0, x, 0);
-    grad.addColorStop(0, 'rgba(45,226,255,0)');
-    grad.addColorStop(1, `rgba(45,226,255,${0.28 * this.scanPulse})`);
+    grad.addColorStop(0, 'rgba(8,145,178,0)');
+    grad.addColorStop(1, `rgba(8,145,178,${0.28 * this.scanPulse})`);
     ctx.fillStyle = grad;
     ctx.fillRect(x - 60, 0, 60, H);
-    ctx.fillStyle = `rgba(45,226,255,${0.5 * this.scanPulse})`;
+    ctx.fillStyle = `rgba(8,145,178,${0.5 * this.scanPulse})`;
     ctx.fillRect(x, 0, 2, H);
   }
 
@@ -727,7 +746,7 @@ export class ScouterView {
     const cy = h - 6;
     const R = Math.min(w / 2, h) - 6;
 
-    ctx.strokeStyle = 'rgba(45,226,255,0.22)';
+    ctx.strokeStyle = 'rgba(14,116,144,0.4)';
     ctx.lineWidth = 1;
     for (let i = 1; i <= 3; i++) {
       ctx.beginPath();
@@ -741,8 +760,8 @@ export class ScouterView {
     /* 스윕 */
     const ang = -Math.PI + (this.t * 1.2) % Math.PI;
     const g = ctx.createLinearGradient(cx, cy, cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
-    g.addColorStop(0, 'rgba(45,226,255,0.35)');
-    g.addColorStop(1, 'rgba(45,226,255,0)');
+    g.addColorStop(0, 'rgba(14,116,144,0.4)');
+    g.addColorStop(1, 'rgba(14,116,144,0)');
     ctx.strokeStyle = g;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
@@ -759,8 +778,8 @@ export class ScouterView {
       ctx.fillStyle = color;
       ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
     };
-    for (const s of this.data.spots) plot(s.bearingDeg, s.distanceM, 'rgba(255,204,85,0.95)', 3);
-    for (const p of this.data.players) plot(p.bearingDeg, p.distanceM, 'rgba(45,226,255,0.95)', 2);
+    for (const s of this.data.spots) plot(s.bearingDeg, s.distanceM, 'rgba(180,83,9,0.95)', 3);
+    for (const p of this.data.players) plot(p.bearingDeg, p.distanceM, 'rgba(8,145,178,0.95)', 2);
   }
 }
 
