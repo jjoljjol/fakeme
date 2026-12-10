@@ -19,6 +19,7 @@ import {
 import {
   ScouterView, SimulatedSensorSource, SensorRegistry, HeadingProvider,
 } from './scouter.js';
+import { Input } from './src/core/input.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -47,84 +48,6 @@ function mulberry32(seed) {
 }
 
 /* =========================================================================
- * 입력 — 키보드(WASD/방향키) + 터치 조이스틱 + 마우스 조준
- * ========================================================================= */
-class Input {
-  constructor(el) {
-    this.el = el;
-    this.keys = new Set();
-    this.joy = { x: 0, y: 0, active: false };
-    this.aim = null;
-    this.pointerId = null;
-    this._bind();
-  }
-
-  _bind() {
-    window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-      this.keys.add(k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's' : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k);
-    });
-    window.addEventListener('keyup', (e) => {
-      const k = e.key.toLowerCase();
-      this.keys.delete(k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's' : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k);
-    });
-
-    const pad = this.el;
-    if (!pad) return;
-    const knob = pad.querySelector('.joy-knob');
-    const setFrom = (clientX, clientY) => {
-      const r = pad.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const max = r.width * 0.42;
-      const len = Math.hypot(dx, dy);
-      if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
-      this.joy.x = dx / max;
-      this.joy.y = dy / max;
-      this.joy.active = true;
-      if (knob) knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    };
-    const end = () => {
-      this.joy.x = 0; this.joy.y = 0; this.joy.active = false;
-      if (knob) knob.style.transform = 'translate(0px, 0px)';
-      this.pointerId = null;
-    };
-    pad.addEventListener('pointerdown', (e) => {
-      this.pointerId = e.pointerId;
-      pad.setPointerCapture(e.pointerId);
-      setFrom(e.clientX, e.clientY);
-    });
-    pad.addEventListener('pointermove', (e) => {
-      if (this.pointerId !== e.pointerId) return;
-      setFrom(e.clientX, e.clientY);
-    });
-    pad.addEventListener('pointerup', end);
-    pad.addEventListener('pointercancel', end);
-    pad.addEventListener('lostpointercapture', end);
-  }
-
-  vector() {
-    let x = 0;
-    let y = 0;
-    if (this.keys.has('a')) x -= 1;
-    if (this.keys.has('d')) x += 1;
-    if (this.keys.has('w')) y -= 1;
-    if (this.keys.has('s')) y += 1;
-    if (this.joy.active) { x += this.joy.x; y += this.joy.y; }
-    const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
-    return { x, y, len: Math.min(1, len) };
-  }
-
-  reset() {
-    this.keys.clear();
-    this.joy = { x: 0, y: 0, active: false };
-  }
-}
-
 /* =========================================================================
  * Game
  * ========================================================================= */
