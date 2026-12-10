@@ -727,8 +727,80 @@ class Game {
      x만 자르므로 y 이동은 그대로라 경계에 붙어도 멈추지 않는다. */
   _clampStreet(o, r) {
     const lim = PERSPECTIVE.wallX - r;
-    if (o.x > lim) o.x = lim;
-    else if (o.x < -lim) o.x = -lim;
+    if (o.x > lim) {
+      o.x = lim;
+      if (o.kvx > 0) o.kvx = 0;
+    } else if (o.x < -lim) {
+      o.x = -lim;
+      if (o.kvx < 0) o.kvx = 0;
+    }
+  }
+
+  /* 몹용 — 벽에 닿으면 안쪽으로 살짝 튕긴다 (붙어서 미끄러지지 않게) */
+  _clampStreetBounce(e, r) {
+    const lim = PERSPECTIVE.wallX - r;
+    const side = e.x > lim ? 1 : e.x < -lim ? -1 : 0;
+    if (!side) return;
+    e.x = side * lim;
+    if ((e.wallCd || 0) > 0) return;
+    e.wallCd = PERSPECTIVE.wallBounceCd;
+    e.kvx = -side * PERSPECTIVE.wallBounce;
+  }
+
+  /* 몹끼리 겹침 풀기 — 격자로 이웃만 보고 아주 약하게 민다 */
+  _separateEnemies() {
+    /* 두 번 돌려 깊게 겹친 덩어리도 풀리게 한다 (비용은 격자라 작다) */
+    for (let pass = 0; pass < 2; pass++) this._separatePass();
+  }
+
+  _separatePass() {
+    const cell = PERSPECTIVE.sepCell;
+    const grid = new Map();
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const key = (Math.floor(e.x / cell) + 64) * 256 + (Math.floor(e.y / cell) + 64);
+      let b = grid.get(key);
+      if (!b) { b = []; grid.set(key, b); }
+      b.push(e);
+    }
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const gx = Math.floor(e.x / cell) + 64;
+      const gy = Math.floor(e.y / cell) + 64;
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          const b = grid.get((gx + ox) * 256 + (gy + oy));
+          if (!b) continue;
+          for (const o of b) {
+            if (o.id <= e.id) continue;
+            const dx = o.x - e.x;
+            const dy = o.y - e.y;
+            const min = e.r + o.r;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= min * min) continue;
+            let nx;
+            let ny;
+            let d;
+            if (d2 < 1e-6) {
+              /* 완전히 같은 좌표면 방향이 없다 — id로 결정적인 방향을 준다 */
+              const a = (e.id * 2.399963) % TAU;
+              nx = Math.cos(a);
+              ny = Math.sin(a);
+              d = 0;
+            } else {
+              d = Math.sqrt(d2);
+              nx = dx / d;
+              ny = dy / d;
+            }
+            const push = (min - d) * PERSPECTIVE.sepStrength * 0.5;
+            e.x -= nx * push;
+            e.y -= ny * push;
+            o.x += nx * push;
+            o.y += ny * push;
+          }
+        }
+      }
+    }
   }
 
 
@@ -750,6 +822,16 @@ class Game {
       if (!this.input.aim) p.facing = Math.atan2(v.y, v.x);
     } else {
       p.bob += dt * 2;
+    }
+    /* 피격 넉백 — 벽에 닿으면 _clampStreet가 x 성분을 0으로 만든다 */
+    if (p.kvx || p.kvy) {
+      p.x += p.kvx * dt;
+      p.y += p.kvy * dt;
+      const kd = Math.exp(-9 * dt);
+      p.kvx *= kd;
+      p.kvy *= kd;
+      if (Math.abs(p.kvx) < 1) p.kvx = 0;
+      if (Math.abs(p.kvy) < 1) p.kvy = 0;
     }
     const B = CONFIG.world.bounds / 2;
     p.x = clamp(p.x, -B, B);
@@ -1237,7 +1319,8 @@ class Game {
       const sp = e.speed * slow;
       e.x += (dx / d) * sp * dt + e.kvx * dt;
       e.y += (dy / d) * sp * dt + e.kvy * dt;
-      this._clampStreet(e, e.r);
+      e.wallCd = Math.max(0, (e.wallCd || 0) - dt);
+      this._clampStreetBounce(e, e.r);
       e.kvx *= Math.exp(-7 * dt);
       e.kvy *= Math.exp(-7 * dt);
       e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -1249,21 +1332,23 @@ class Game {
         if (e.pulseTimer <= 0) {
           e.pulseTimer = 5.5;
           this._effect({ kind: 'ring', x: e.x, y: e.y, r0: 30, r1: 250, t: 0, dur: 0.7, color: '#be123c' });
-          if (Math.hypot(p.x - e.x, p.y - e.y) < 250) this._hurtPlayer(e.damage * 0.55);
+          if (Math.hypot(p.x - e.x, p.y - e.y) < 250) this._hurtPlayer(e.damage * 0.55, e.x, e.y);
         }
       }
 
       if (d < hitR + e.r && e.touchCd <= 0) {
         e.touchCd = CONFIG.player.touchCooldownSec;
-        this._hurtPlayer(e.damage);
+        this._hurtPlayer(e.damage, e.x, e.y);
         e.kvx -= (dx / d) * 90;
         e.kvy -= (dy / d) * 90;
       }
     }
+    this._separateEnemies();
+    for (const e of this.enemies) if (!e.dead) this._clampStreet(e, e.r);
     this.enemies = this.enemies.filter((e) => !e.dead);
   }
 
-  _hurtPlayer(amount) {
+  _hurtPlayer(amount, fromX, fromY) {
     const p = this.player;
     if (!p || p.invuln > 0 || this.debugInvincible) return;
     let dmg = amount;
@@ -1275,6 +1360,11 @@ class Game {
     }
     p.hp -= dmg;
     p.invuln = CONFIG.player.invulnerabilitySec;
+    if (fromX != null) {
+      const a = Math.atan2(p.y - fromY, p.x - fromX);
+      p.kvx = (p.kvx || 0) + Math.cos(a) * PERSPECTIVE.hitKnockback;
+      p.kvy = (p.kvy || 0) + Math.sin(a) * PERSPECTIVE.hitKnockback;
+    }
     this.shake = Math.min(10, this.shake + 3);
     this.flash = 1;
     this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 18, r1: 46, t: 0, dur: 0.25, color: '#dc2626' });

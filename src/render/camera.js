@@ -46,6 +46,14 @@ export const PERSPECTIVE = {
   wallHeight: 240,
   wallSeg: 300,
   wallGap: 70,
+  /* 벽에 부딪힌 몹이 안쪽으로 튕기는 속도와 간격 */
+  wallBounce: 80,
+  wallBounceCd: 0.45,
+  /* 몹끼리 겹침 풀기 — 약하게, 격자 셀 크기 */
+  sepStrength: 0.15,
+  sepCell: 48,
+  /* 플레이어 피격 넉백 속도 */
+  hitKnockback: 0,
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
