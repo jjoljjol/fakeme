@@ -25,7 +25,7 @@ export const PERSPECTIVE = {
   scaleMin: 0.5,
   scaleMax: 1.2,
   /* 원경 안개 세기(0~1) */
-  fog: 0.55,
+  fog: 0.4,
   /* 빛이 오는 방향(좌상단). 그림자는 반대(우하단)로 떨어진다 */
   light: { x: -0.55, y: -0.83 },
   /* 접지 그림자 길이(픽셀)와 납작함(세로/가로) */
@@ -34,6 +34,17 @@ export const PERSPECTIVE = {
   stretch: 1.12,
   /* 건물 옆면 깊이(건물 높이 대비) */
   sideDepth: 0.22,
+  /* 스프라이트 입체감 — 오른쪽 그늘 / 왼쪽 밝은 면 / 접지 음영 */
+  shade: 0.42,
+  rim: 0.1,
+  contact: 0.55,
+  /* 거리 양옆 건물 벽: 카메라에서의 거리, 높이, 구간 길이, 구간 사이 */
+  wallOffset: 620,
+  wallWidth: 220,
+  wallDepth: 170,
+  wallHeight: 240,
+  wallSeg: 300,
+  wallGap: 70,
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

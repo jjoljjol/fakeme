@@ -21,7 +21,7 @@ import {
 } from './scouter.js';
 import { fxMethods } from './src/render/fx.js';
 import { hudMethods } from './src/render/hud.js';
-import { createView } from './src/render/camera.js';
+import { createView, PERSPECTIVE } from './src/render/camera.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -1841,6 +1841,7 @@ class Game {
 
     this._drawSky(ctx, W, H, view);
     this._drawGround(ctx, W, H, view);
+    this._drawStreetWalls(ctx, W, H, view);
     this._drawProps(ctx, W, H, view);
     this._drawSecretMarkers(ctx, W, H, view);
     this._drawDrops(ctx, W, H, view);
@@ -1954,6 +1955,12 @@ class Game {
     ctx.fillStyle = '#c2bba9';
     ctx.fillRect(0, top, W, H - top);
 
+    /* 먼 건물 띠 — 지평선 바로 아래 민무늬 띠를 채운다 (캐시) */
+    if (!this._farBand || this._farBand.W !== W || this._farBand.dpr !== this.dpr) this._buildFarBand(W);
+    const fb = this._farBand;
+    const foff = (((view.camX * 0.5) % 46) + 46) % 46;
+    ctx.drawImage(fb.cv, -foff, top - fb.hgt + 2, fb.w, fb.hgt);
+
     const nearY = view.worldBottom;
     const nearPy = view.py(nearY);
     const farY = view.camY - 1600;
@@ -2041,6 +2048,93 @@ class Game {
           const sx2 = view.px(wx + 16 + i * 76 + 40, wy + BLOCK - 30);
           ctx.fillRect(Math.round(sx1), Math.round(sy1), Math.max(2, Math.round(sx2 - sx1)), Math.max(2, Math.round(sy2 - sy1)));
         }
+      }
+    }
+  }
+
+  /* 먼 건물 띠 — 지평선에 붙는 낮은 스카이라인 (한 번만 그려 캐시) */
+  _buildFarBand(W) {
+    const unit = 46;
+    const w = Math.ceil(W / unit) * unit + unit * 2;
+    const hgt = 64;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * this.dpr);
+    cv.height = Math.round(hgt * this.dpr);
+    const c = cv.getContext('2d');
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const count = Math.ceil(w / unit) + 1;
+    for (let i = 0; i < count; i++) {
+      const r = mulberry32((i - 1) * 3571 + 7);
+      const bh = 14 + r() * 34;
+      const bw = unit * (0.7 + r() * 0.5);
+      const x = i * unit;
+      c.fillStyle = 'rgba(150,163,182,0.85)';
+      c.fillRect(Math.round(x), Math.round(hgt - bh), Math.round(bw), Math.round(bh));
+      c.fillStyle = 'rgba(255,255,255,0.3)';
+      c.fillRect(Math.round(x), Math.round(hgt - bh), Math.round(bw), 2);
+    }
+    this._farBand = { cv, w, hgt, W, dpr: this.dpr };
+  }
+
+  /* 거리 양옆 건물 — 광장이 아니라 거리처럼 보이게.
+     앞면은 카메라를, 옆면은 소실점 쪽을 향한다. x는 카메라 기준 고정 거리,
+     y는 월드 고정이라 지나간다. 창문 배치는 한 번만 계산한다. */
+  _drawStreetWalls(ctx, W, H, view) {
+    const P = view.P;
+    const top = view.groundTop;
+    const seg = P.wallSeg;
+    const gap = P.wallGap;
+    const h = P.wallHeight;
+    const halfW = P.wallWidth / 2;
+    const depth = P.wallDepth;
+    if (!this._wallWin) {
+      const r = mulberry32(4242);
+      this._wallWin = [];
+      for (let i = 0; i < 6; i++) this._wallWin.push([0.18 + (i % 3) * 0.28, 0.2 + Math.floor(i / 3) * 0.32, r()]);
+    }
+    const yStart = Math.floor((view.camY - 1900) / (seg + gap)) * (seg + gap);
+    const yEnd = view.camY + 900;
+    for (const side of [-1, 1]) {
+      const wx = view.camX + side * P.wallOffset;
+      const innerX = side > 0 ? wx - halfW : wx + halfW;
+      for (let wy = yStart; wy < yEnd; wy += seg + gap) {
+        const yb = wy + seg;
+        const sF = view.scale(yb);
+        const yF = view.py(yb);
+        const hF = h * sF;
+        if (yF - hF > H + 40 || yF < top - 40) continue;
+        const xL = view.px(wx - halfW, yb);
+        const xR = view.px(wx + halfW, yb);
+        if (xR < -80 || xL > W + 80) continue;
+        /* 옆면 — 소실점 쪽 면. 빛은 좌상단이라 오른쪽 건물의 왼면이 밝다 */
+        const yBack = yb - depth;
+        const sB = view.scale(yBack);
+        const yB = view.py(yBack);
+        const xIn = view.px(innerX, yb);
+        const xInB = view.px(innerX, yBack);
+        ctx.beginPath();
+        ctx.moveTo(xIn, yF); ctx.lineTo(xInB, yB);
+        ctx.lineTo(xInB, yB - h * sB); ctx.lineTo(xIn, yF - hF);
+        ctx.closePath();
+        ctx.fillStyle = side > 0 ? '#a9b6c9' : '#76839a';
+        ctx.fill();
+        /* 앞면 */
+        ctx.fillStyle = side > 0 ? '#93a1b6' : '#8896ab';
+        ctx.fillRect(Math.round(xL), Math.round(yF - hF), Math.max(1, Math.round(xR - xL)), Math.max(1, Math.round(hF)));
+        /* 옥상 띠 */
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(Math.round(xL), Math.round(yF - hF), Math.max(1, Math.round(xR - xL)), 3);
+        /* 창문 */
+        ctx.fillStyle = side > 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.38)';
+        const ww = Math.max(2, (xR - xL) * 0.16);
+        const wh = Math.max(2, hF * 0.1);
+        for (const [u, v, rnd] of this._wallWin) {
+          if (rnd < 0.2) continue;
+          ctx.fillRect(Math.round(xL + (xR - xL) * u), Math.round(yF - hF + hF * v), Math.round(ww), Math.round(wh));
+        }
+        /* 바닥 접지 — 건물이 땅에 닿는 어두운 띠 */
+        ctx.fillStyle = 'rgba(27,35,48,0.22)';
+        ctx.fillRect(Math.round(xL), Math.round(yF - 4), Math.max(1, Math.round(xR - xL)), 4);
       }
     }
   }
@@ -2214,13 +2308,71 @@ class Game {
     }
   }
 
+  /* 스프라이트 그늘·외곽선을 한 번만 구워 캐시한다 (빛은 좌상단) */
+  _shadeSprite(name) {
+    if (!this._shadeCache) this._shadeCache = new Map();
+    const hit = this._shadeCache.get(name);
+    if (hit) return hit;
+    const img = this.sprites.get(name);
+    if (!img) return null;
+    const mk = (flipShade) => {
+      const cv = document.createElement('canvas');
+      cv.width = img.width + 2;
+      cv.height = img.height + 2;
+      const c = cv.getContext('2d');
+      c.imageSmoothingEnabled = false;
+      /* 외곽선 — 검게 4방향으로 깔고 본체를 위에 */
+      c.filter = 'brightness(0)';
+      c.drawImage(img, 0, 1); c.drawImage(img, 2, 1);
+      c.drawImage(img, 1, 0); c.drawImage(img, 1, 2);
+      c.filter = 'none';
+      c.drawImage(img, 1, 1);
+      /* 몸의 오른쪽은 그늘, 왼쪽은 살짝 밝게 */
+      c.globalCompositeOperation = 'source-atop';
+      const g = c.createLinearGradient(1, 0, 1 + img.width, 0);
+      if (flipShade) {
+        g.addColorStop(0, `rgba(12,18,30,${PERSPECTIVE.shade})`);
+        g.addColorStop(0.5, 'rgba(12,18,30,0)');
+        g.addColorStop(1, `rgba(255,255,255,${PERSPECTIVE.rim})`);
+      } else {
+        g.addColorStop(0, `rgba(255,255,255,${PERSPECTIVE.rim})`);
+        g.addColorStop(0.5, 'rgba(12,18,30,0)');
+        g.addColorStop(1, `rgba(12,18,30,${PERSPECTIVE.shade})`);
+      }
+      c.fillStyle = g;
+      c.fillRect(0, 0, cv.width, cv.height);
+      c.globalCompositeOperation = 'source-over';
+      return cv;
+    };
+    const out = { right: mk(false), left: mk(true) };
+    this._shadeCache.set(name, out);
+    return out;
+  }
+
   /* 스프라이트를 발밑 기준으로 세로 늘려 그린다 */
-  _drawSprite(ctx, name, x, y, scale, opts, stretch, footDy) {
-    if (!stretch || stretch === 1) { this.sprites.draw(ctx, name, x, y, scale, opts); return; }
+  _drawSprite(ctx, name, x, y, scale, opts = {}, stretch, footDy) {
+    const sh = opts.silhouette ? null : this._shadeSprite(name);
+    const img = sh ? (opts.flip ? sh.left : sh.right) : null;
+    const draw = (cx, cy) => {
+      if (!img) { this.sprites.draw(ctx, name, cx, cy, scale, opts); return; }
+      const w = img.width * scale;
+      const h = img.height * scale;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      if (opts.flip) {
+        ctx.translate(Math.round(cx), Math.round(cy));
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, Math.round(-w / 2), Math.round(-h / 2), w, h);
+      } else {
+        ctx.drawImage(img, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
+      }
+      ctx.restore();
+    };
+    if (!stretch || stretch === 1) { draw(x, y); return; }
     ctx.save();
     ctx.translate(x, y + footDy);
     ctx.scale(1, stretch);
-    this.sprites.draw(ctx, name, 0, -footDy, scale, opts);
+    draw(0, -footDy);
     ctx.restore();
   }
 
@@ -2247,6 +2399,9 @@ class Game {
       ctx.beginPath();
       ctx.ellipse(x + 2 * s, foot, 13 * scale * 0.5, 4 * scale * 0.5, 0, 0, TAU);
       ctx.fill();
+      /* 접지 음영 — 발이 바닥에 닿는 얇은 선 */
+      ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
+      ctx.fillRect(x - 7 * scale * 0.5, foot - 1, 14 * scale * 0.5, 2);
       const flip = this.player.x < e.x;
       const footDy = foot - y;
       if (e.hitFlash > 0) {
@@ -2309,6 +2464,9 @@ class Game {
     ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.beginPath(); ctx.ellipse(x + 2 * s, footY, 14 * s, 4 * s, 0, 0, TAU); ctx.fill();
+    /* 접지 음영 — 발이 바닥에 닿는 얇은 선 */
+    ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
+    ctx.fillRect(x - 8 * s, footY - 1, 16 * s, 2);
 
     /* 차원 오라 */
     const aura = p.awakened ? 'rgba(255,204,85,0.16)' : 'rgba(8,145,178,0.12)';
@@ -2340,7 +2498,7 @@ class Game {
   /* 원경 안개 — 지평선 근처를 흐리게 */
   _drawFog(ctx, W, H, view) {
     const top = view.groundTop;
-    const h = H * 0.22;
+    const h = H * 0.18;
     const g = ctx.createLinearGradient(0, top, 0, top + h);
     g.addColorStop(0, `rgba(226,232,240,${0.85 * view.P.fog})`);
     g.addColorStop(1, 'rgba(226,232,240,0)');
