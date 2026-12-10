@@ -9,10 +9,13 @@
  * ========================================================================= */
 
 import {
-  CONFIG, WEAPONS, WEAPON_ORDER, SKILLS, SKILL_ORDER, ENEMY_TYPES,
-  ENEMY_SCHEDULE, AWAKENING, RELICS, DROPS, PROGRESSION, LORE, LENS_CARDS,
-  MUNDANE_PERSONAS, AVATAR_PRESETS, SpriteBank,
-} from './data.js';
+  CONFIG, AWAKENING, RELICS, DROPS, PROGRESSION, LORE, LENS_CARDS,
+  MUNDANE_PERSONAS, AVATAR_PRESETS,
+} from './src/data/config.js';
+import { WEAPONS, WEAPON_ORDER } from './src/data/weapons.js';
+import { SKILLS, SKILL_ORDER } from './src/data/skills.js';
+import { ENEMY_TYPES, ENEMY_SCHEDULE } from './src/data/enemies.js';
+import { SpriteBank } from './src/data/sprites.js';
 import {
   SecretSpotAdapter, RealtimeScouterAdapter, MockAdapter, createPlayerId, DEMO_ORIGIN,
 } from './adapters.js';

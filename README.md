@@ -30,7 +30,7 @@ python3 -m http.server 8000
 | `dist/bundle.js` | 빌드 산출물 — `index.html`이 로드하는 실제 스크립트 |
 | `index.html` | 부트(카메라 게이트) · 무기 선택 · 전투 HUD · 차원 렌즈 · 모달 |
 | `styles.css` | 도트 UI (픽셀 프레임, 세그먼트 바, 스캔라인) |
-| `data.js` | 밸런스 · 무기 · 스킬 · 몬스터 · 아이템 · 코드 픽셀 스프라이트 |
+| `src/data/` | 밸런스 · 무기 · 스킬 · 몬스터 · 아이템 · 코드 픽셀 스프라이트 (`config`·`weapons`·`skills`·`enemies`·`sprites`) |
 | `adapters.js` | MockAdapter · SecretSpotAdapter · RealtimeScouterAdapter |
 | `game.js` | 전투 루프(고정 스텝 1/60) · 렌더러 · HUD · 입력 · 상태 머신 |
 | `scouter.js` | 센서 추상화(카메라/시뮬/안경) · 차원 렌즈 HUD · AR 오버레이 |
