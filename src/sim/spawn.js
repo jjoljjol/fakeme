@@ -1,0 +1,102 @@
+/* =========================================================================
+ * src/sim/spawn.js — 스포너 (A4: game.js에서 분리)
+ * -------------------------------------------------------------------------
+ *  · 초기 10마리 · 시간 구간별 종류 추첨(ENEMY_SCHEDULE) · 일반/엘리트/보스 타이머
+ *  · game.js가 `Object.assign(Game.prototype, spawnMethods)`로 붙여 쓴다.
+ *    본문은 분리 전과 같은 코드이고 `this`는 Game 인스턴스를 가리킨다.
+ *  · 수치·확률·주기는 하나도 바꾸지 않았다. CONFIG.spawn 값을 그대로 읽는다.
+ *  · rand/TAU는 game.js와 같은 값이다. A6(코어 분리)에서 한 곳으로 합친다.
+ * ========================================================================= */
+
+import { ENEMY_TYPES, ENEMY_SCHEDULE, CONFIG } from '../../data.js';
+
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+export const spawnMethods = {
+  _spawnInitialWave() {
+    for (let i = 0; i < 10; i++) {
+      this._spawnEnemy(i % 3 === 0 ? 'noise_drone' : 'glitch_slime');
+    }
+  },
+  _pickEnemyType() {
+    const t = this.state.t;
+    let table = ENEMY_SCHEDULE[0];
+    for (const row of ENEMY_SCHEDULE) if (t >= row.at) table = row;
+    let total = 0;
+    for (const k in table.pool) total += table.pool[k];
+    let roll = Math.random() * total;
+    for (const k in table.pool) {
+      roll -= table.pool[k];
+      if (roll <= 0) return k;
+    }
+    return 'glitch_slime';
+  },
+  _spawnEnemy(typeId, opts = {}) {
+    const def = ENEMY_TYPES[typeId];
+    if (!def) return null;
+    if (this.enemies.length >= CONFIG.spawn.maxEnemies) return null;
+    const p = this.player;
+    const t = this.state.t;
+    const hpMul = 1 + (t / 60) * 0.5;
+    const dmgMul = 1 + (t / 180) * 0.5;
+    const ring = opts.ring || rand(CONFIG.spawn.ringMin, CONFIG.spawn.ringMax);
+    const angle = opts.angle != null ? opts.angle : rand(0, TAU);
+    const e = {
+      id: ++this._enemyId,
+      typeId,
+      x: p.x + Math.cos(angle) * ring,
+      y: p.y + Math.sin(angle) * ring,
+      hp: def.hp * hpMul * (def.elite || def.boss ? 1 : 1),
+      maxHp: def.hp * hpMul,
+      speed: def.speed,
+      damage: def.damage * dmgMul,
+      r: def.radius,
+      xp: def.xp,
+      sprite: def.sprite,
+      elite: !!def.elite,
+      boss: !!def.boss,
+      touchCd: rand(0, 0.5),
+      hitFlash: 0,
+      slowPct: 0,
+      slowTimer: 0,
+      kvx: 0,
+      kvy: 0,
+      pulseTimer: 5,
+      dead: false,
+      bob: rand(0, TAU),
+    };
+    if (def.boss) { e.hp *= 1; }
+    this.enemies.push(e);
+    return e;
+  },
+  _updateSpawner(dt) {
+    this.spawnTimer -= dt;
+    const t = this.state.t;
+    const interval = Math.max(CONFIG.spawn.minInterval, CONFIG.spawn.baseInterval - (t / 60) * CONFIG.spawn.rampPerMinute);
+    if (this.spawnTimer <= 0) {
+      this.spawnTimer = interval * rand(0.75, 1.25);
+      const batch = 1 + Math.floor(t / 90);
+      for (let i = 0; i < batch; i++) this._spawnEnemy(this._pickEnemyType());
+    }
+
+    this.eliteTimer -= dt;
+    if (this.eliteTimer <= 0) {
+      this.eliteTimer = CONFIG.spawn.eliteEverySec;
+      const count = t > 180 ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const e = this._spawnEnemy('scrap_ogre');
+        if (e) this._toast('차원 균열에서 정예 개체 접근 — 스크랩 오우거', 'warn', 2600);
+      }
+    }
+
+    if (!this.bossSpawned && t >= CONFIG.spawn.bossAtSec) {
+      this.bossSpawned = true;
+      const e = this._spawnEnemy('abyss_warden', { ring: 420 });
+      if (e) {
+        this._banner('심연의 파수꾼 강림', '평행세계의 문이 열렸다. 5분을 버텨낸 자에게 시험을 준다.', 3600);
+        this.shake = 8;
+      }
+    }
+  },
+};
