@@ -20,6 +20,8 @@ import {
   ScouterView, SimulatedSensorSource, SensorRegistry, HeadingProvider,
 } from './scouter.js';
 import { Input } from './src/core/input.js';
+import { fxMethods } from './src/render/fx.js';
+import { hudMethods } from './src/render/hud.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -47,7 +49,6 @@ function mulberry32(seed) {
   };
 }
 
-/* =========================================================================
 /* =========================================================================
  * Game
  * ========================================================================= */
@@ -1582,25 +1583,6 @@ class Game {
     setTimeout(() => this._showResult(true), 900);
   }
 
-  _showResult(victory) {
-    const p = this.player;
-    const d = this.dom;
-    d.resultTitle.textContent = victory ? '차원 정복 완료' : '전투 불능';
-    d.resultTitle.dataset.win = victory ? '1' : '0';
-    const skillNames = p.skills.map((s) => `${SKILLS[s.id].name.ko} (숙련 ${s.profLevel})`).join(' · ') || '없음';
-    d.resultStats.innerHTML = `
-      <div><span>생존 시간</span><b>${fmtTime(this.state.t)}</b></div>
-      <div><span>레벨</span><b>LV.${p.level}</b></div>
-      <div><span>처치</span><b>${this.stats.kills}</b></div>
-      <div><span>무기</span><b>${WEAPONS[p.weaponId].name.ko} · 숙련 ${p.weaponProf.level}</b></div>
-      <div><span>스킬 슬롯</span><b>${p.skills.length}/${p.slotCap}${p.awakened ? ' (각성)' : ''}</b></div>
-      <div><span>습득 스킬</span><b>${skillNames}</b></div>
-      <div><span>유물</span><b>${p.relics.length}개</b></div>
-      <div class="result-gag">현실에선 쭈구리, 평행세계에선 용사. 오늘의 기록은 남았다.</div>`;
-    d.resultModal.classList.add('open');
-    d.modalLayer.classList.add('open');
-    this._saveProgress();
-  }
 
   _saveProgress() {
     if (!this.player) return;
@@ -1614,176 +1596,14 @@ class Game {
     if (this.secretApi) this.secretApi.syncProgress(snapshot).catch(() => {});
   }
 
-  /* --------------------------------------------------------------- UI */
-  _buildSkillSlots() {
-    const wrap = this.dom.skillSlots;
-    const p = this.player;
-    if (!wrap || !p) return;
-    wrap.innerHTML = '';
-    for (let i = 0; i < p.slotCap; i++) {
-      const slot = p.skills[i];
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'skill-slot';
-      btn.dataset.skillSlot = String(i);
-      if (!slot) {
-        btn.classList.add('empty');
-        btn.innerHTML = '<span class="slot-key">' + (i + 1) + '</span><span class="slot-code">＋</span>';
-      } else {
-        const def = SKILLS[slot.id];
-        btn.style.setProperty('--accent', def.accent);
-        if (!slot.enabled) btn.classList.add('off');
-        btn.innerHTML = `
-          <span class="slot-key">${i + 1}</span>
-          <span class="slot-code">${def.code}</span>
-          <span class="slot-name">${def.name.ko}</span>
-          <span class="slot-cd"></span>
-          <span class="slot-prof">${slot.profLevel}</span>`;
-      }
-      wrap.appendChild(btn);
-    }
-  }
 
-  _updateHud(force = false) {
-    const p = this.player;
-    if (!p) return;
-    const d = this.dom;
-    const hpPct = clamp(p.hp / p.maxHp, 0, 1) * 100;
-    d.hpFill.style.width = hpPct + '%';
-    d.hpText.textContent = `${Math.max(0, Math.round(p.hp))}/${Math.round(p.maxHp)}`;
-    d.mpFill.style.width = clamp(p.mp / p.maxMp, 0, 1) * 100 + '%';
-    d.mpText.textContent = `${Math.round(p.mp)}/${Math.round(p.maxMp)}`;
-    d.xpFill.style.width = clamp(p.xp / p.xpNext, 0, 1) * 100 + '%';
-    d.lvText.textContent = `LV.${p.level}`;
-    d.timeText.textContent = fmtTime(this.state.t);
-    d.killText.textContent = String(this.stats.kills);
 
-    const profCfg = PROGRESSION.weaponProf;
-    d.profFill.style.width = clamp(p.weaponProf.points / profCfg.pointsPerLevel, 0, 1) * 100 + '%';
-    d.profText.textContent = `LV.${p.weaponProf.level}`;
-    d.profLabel.textContent = `${WEAPONS[p.weaponId].name.ko} 숙련`;
 
-    d.nearbyCount.textContent = String(this.state.nearby.length);
-    d.riftHint.textContent = this.state.hasUnclaimed ? '균열 신호 ●' : '균열 없음';
-    d.transportBadge.textContent = (this.state.transport === 'http' ? 'SUPABASE' : this.state.transport === 'fallback' ? 'FALLBACK' : 'MOCK');
 
-    /* 스킬 쿨다운 오버레이 */
-    const slots = d.skillSlots.querySelectorAll('.skill-slot');
-    slots.forEach((el, i) => {
-      const slot = p.skills[i];
-      if (!slot) return;
-      const def = SKILLS[slot.id];
-      const cdEl = el.querySelector('.slot-cd');
-      const remain = slot.cd / def.cooldown;
-      cdEl.style.height = clamp(remain, 0, 1) * 100 + '%';
-      el.classList.toggle('off', !slot.enabled);
-      el.classList.toggle('nomp', p.mp < def.mpCost);
-    });
 
-    this._drawRadar();
-  }
 
-  _drawRadar() {
-    const c = this.dom.radarCanvas;
-    if (!c) return;
-    const size = 96;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (c.width !== size * dpr) { c.width = size * dpr; c.height = size * dpr; }
-    const ctx = c.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-    const cx = size / 2;
-    const cy = size / 2;
-    ctx.strokeStyle = 'rgba(14,116,144,0.4)';
-    ctx.lineWidth = 1;
-    for (let r = 14; r <= 44; r += 15) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, TAU);
-      ctx.stroke();
-    }
-    const maxD = CONFIG.scouter.radarRadiusM;
-    const heading = this.state.geo.heading;
-    const plot = (bearing, distance, color, s) => {
-      const rel = (bearing - heading) * RAD;
-      const rr = clamp(distance / maxD, 0, 1) * 44;
-      ctx.fillStyle = color;
-      ctx.fillRect(Math.round(cx + Math.sin(rel) * rr - s / 2), Math.round(cy - Math.cos(rel) * rr - s / 2), s, s);
-    };
-    for (const m of this.secretMarkers) {
-      const d = Math.hypot(m.x - this.player.x, m.y - this.player.y) * CONFIG.world.metersPerUnit;
-      const bearing = norm360(Math.atan2(m.x - this.player.x, -(m.y - this.player.y)) / RAD);
-      plot(bearing, d, '#92400e', 3);
-    }
-    for (const np of this.state.nearby) plot(np.bearingDeg, np.distanceM, '#0e7490', 2);
-    /* 플레이어 */
-    ctx.fillStyle = '#1b2330';
-    ctx.fillRect(cx - 1, cy - 1, 3, 3);
-  }
 
-  /* -------------------------------------------------------------- 연출 */
-  _effect(e) {
-    this.effects.push(e);
-    if (this.effects.length > 160) this.effects.splice(0, this.effects.length - 160);
-  }
 
-  _text(x, y, text, color, size = 12) {
-    this.texts.push({ x, y, text, color, size, t: 0, dur: 0.7 });
-    if (this.texts.length > 90) this.texts.shift();
-  }
-
-  _updateEffects(dt) {
-    for (const e of this.effects) e.t += dt;
-    this.effects = this.effects.filter((e) => e.t < e.dur);
-    for (const t of this.texts) { t.t += dt; t.y -= dt * 34; }
-    this.texts = this.texts.filter((t) => t.t < t.dur);
-    this._updateSecretMarkers(dt);
-
-    if (this._pendingSlashes && this._pendingSlashes.length) {
-      for (const s of this._pendingSlashes) {
-        s.t -= dt;
-        if (s.t <= 0 && !s.done) {
-          s.done = true;
-          this._damageArc(s.angle, s.arc, s.range, s.damage, 140, 0);
-          this._effect({ kind: 'slash', x: this.player.x, y: this.player.y, angle: s.angle, arc: s.arc * RAD, range: s.range, t: 0, dur: 0.16, color: '#0e7490' });
-        }
-      }
-      this._pendingSlashes = this._pendingSlashes.filter((s) => !s.done);
-    }
-  }
-
-  _toast(text, kind = 'info', ms = 2600) {
-    const layer = this.dom.toastLayer;
-    if (!layer) return;
-    const el = document.createElement('div');
-    el.className = `toast toast--${kind}`;
-    el.textContent = text;
-    layer.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('in'));
-    setTimeout(() => {
-      el.classList.remove('in');
-      setTimeout(() => el.remove(), 300);
-    }, ms);
-    while (layer.children.length > 4) layer.removeChild(layer.firstChild);
-  }
-
-  _banner(title, sub, ms = 2400) {
-    const layer = this.dom.bannerLayer;
-    if (!layer) return;
-    layer.innerHTML = '';
-    const el = document.createElement('div');
-    el.className = 'banner';
-    el.innerHTML = `<strong>${title}</strong>${sub ? `<span>${sub}</span>` : ''}`;
-    layer.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('in'));
-    setTimeout(() => {
-      el.classList.remove('in');
-      setTimeout(() => { if (el.parentNode) el.remove(); }, 400);
-    }, ms);
-  }
-
-  _sfxScan() {
-    this._effect({ kind: 'ring', x: this.player ? this.player.x : 0, y: this.player ? this.player.y : 0, r0: 10, r1: 120, t: 0, dur: 0.5, color: '#0e7490' });
-  }
 
   /* ------------------------------------------------------------ 스카우터 */
   async openScouter() {
@@ -1856,12 +1676,6 @@ class Game {
       : '스텔스 ON — 내 위치·존재를 보내지 않습니다', on ? 'nearby' : 'lens', 3200);
   }
 
-  _updateShareUi() {
-    const on = !!this.state.sharePresence;
-    if (this.dom.stealthLabel) this.dom.stealthLabel.textContent = on ? '노출 ON' : '스텔스';
-    if (this.dom.btnStealth) this.dom.btnStealth.dataset.on = on ? 'true' : 'false';
-    if (this.scouter) this.scouter.setShareState(on);
-  }
 
   /* --------------------------------------------------------------- 기타 */
   _togglePause(force) {
@@ -2253,105 +2067,7 @@ class Game {
     }
   }
 
-  _drawEffects(ctx, W, H, ox, oy) {
-    for (const e of this.effects) {
-      const k = clamp(e.t / e.dur, 0, 1);
-      const x = (e.x != null ? e.x : 0) + ox;
-      const y = (e.y != null ? e.y : 0) + oy;
-      if (e.kind === 'ring') {
-        const r = lerp(e.r0, e.r1, k);
-        ctx.strokeStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        ctx.lineWidth = 3 * (1 - k) + 1;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'slash') {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(e.angle);
-        ctx.strokeStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        ctx.lineWidth = 6 * (1 - k) + 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, e.range * 0.72, -e.arc / 2, e.arc / 2);
-        ctx.stroke();
-        ctx.restore();
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'jab') {
-        ctx.fillStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        const s = 6 * (1 - k) + 2;
-        ctx.fillRect(x - s / 2, y - s / 2, s, s);
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'muzzle') {
-        ctx.fillStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        ctx.fillRect(x - 3, y - 3, 6, 6);
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'burst') {
-        const r = lerp(e.r0, e.r1, k);
-        ctx.fillStyle = e.color;
-        ctx.globalAlpha = (1 - k) * 0.35;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'spark') {
-        ctx.fillStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        ctx.fillRect(x - 2, y - 2, 4, 4);
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'bolt') {
-        ctx.strokeStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        const x1 = e.x1 + ox;
-        const y1 = e.y1 + oy;
-        const x2 = e.x2 + ox;
-        const y2 = e.y2 + oy;
-        ctx.moveTo(x1, y1);
-        const segs = 4;
-        for (let i = 1; i < segs; i++) {
-          const px = lerp(x1, x2, i / segs) + rand(-8, 8);
-          const py = lerp(y1, y2, i / segs) + rand(-8, 8);
-          ctx.lineTo(px, py);
-        }
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'dash') {
-        ctx.strokeStyle = e.color;
-        ctx.globalAlpha = 1 - k;
-        ctx.lineWidth = 10 * (1 - k) + 2;
-        ctx.beginPath();
-        ctx.moveTo(e.x1 + ox, e.y1 + oy);
-        ctx.lineTo(e.x2 + ox, e.y2 + oy);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      } else if (e.kind === 'strike') {
-        const r = lerp(e.r0, e.r1, k);
-        ctx.fillStyle = e.color;
-        ctx.globalAlpha = (1 - k) * 0.5;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-        ctx.globalAlpha = 1 - k;
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    }
-  }
 
-  _drawTexts(ctx, W, H, ox, oy) {
-    for (const t of this.texts) {
-      const p = t.t / t.dur;
-      ctx.globalAlpha = 1 - p;
-      ctx.fillStyle = t.color;
-      ctx.font = `bold ${t.size}px ui-monospace, Menlo, monospace`;
-      ctx.textAlign = 'center';
-      ctx.fillText(t.text, t.x + ox, t.y + oy);
-      ctx.globalAlpha = 1;
-    }
-  }
 
   _drawVignette(ctx, W, H) {
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
@@ -2447,6 +2163,9 @@ class Game {
     };
   }
 }
+
+/* fx.js·hud.js의 메서드를 Game.prototype에 붙인다 (A3 분리 — 본문 동일) */
+Object.assign(Game.prototype, fxMethods, hudMethods);
 
 /* =========================================================================
  * 부트스트랩
