@@ -1,24 +1,278 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fakeme</title>
-<style>
-  html, body { height: 100%; margin: 0; }
-  body {
-    display: grid; place-items: center;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: #101018; color: #f2f2f7; text-align: center; padding: 24px;
-  }
-  h1 { font-size: clamp(28px, 8vw, 56px); margin: 0 0 12px; letter-spacing: -0.02em; }
-  p { margin: 0; opacity: 0.7; line-height: 1.6; }
-</style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#05070d" />
+<meta name="description" content="현실 도시 위에 겹친 평행세계를 카메라 차원 렌즈로 읽어내는 현실 연동 RPG 프로토타입" />
+<title>패러렐 시티 : 차원 렌즈 — 현실 연동 RPG</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="./styles.css" />
+<script>
+  /* 콘솔 에러 수집기 — 검증/QA용 (window.__ERRORS__) */
+  window.__ERRORS__ = [];
+  window.addEventListener('error', function (e) {
+    try { window.__ERRORS__.push(String(e.message || e.error || 'error')); } catch (err) {}
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    try { window.__ERRORS__.push('promise: ' + String((e.reason && e.reason.message) || e.reason)); } catch (err) {}
+  });
+  /* 박종봉 님 측 Supabase 연동 지점 (배포 시 채움) */
+  window.RPG_CONFIG = window.RPG_CONFIG || { apiBase: '', apiKey: '' };
+</script>
 </head>
 <body>
-<main>
-  <h1>fakeme</h1>
-  <p>준비 중</p>
-</main>
+<div id="app">
+
+  <!-- ============================ BOOT ============================ -->
+  <section id="screenBoot" class="screen screen--boot active">
+    <div class="boot-bg" aria-hidden="true"></div>
+    <div class="boot-inner">
+      <div class="logo">
+        <span class="logo__kicker">PARALLEL CITY</span>
+        <h1 class="logo__title">패러렐 시티</h1>
+        <span class="logo__sub">차원 렌즈 · DIMENSION LENS</span>
+      </div>
+
+      <p class="hook">편의점 봉투를 든 평범한 쭈구리가,<br />차원 렌즈를 켜자 도시를 가르는 <b>성광의 차원검</b>이 되었다.</p>
+      <p class="hook-sub">현실에선 회사에서도, 편의점에서도 아무도 널 눈여겨보지 않는다.<br />하지만 이 도시 위에 겹친 평행세계에선 — 네가 전설의 용사다.</p>
+
+      <div class="boot-camera">
+        <div id="bootProbe" class="boot-probe">카메라 확인 중…</div>
+        <button id="btnCameraStart" class="btn btn--primary btn--wide" type="button">카메라 권한 허용하고 시작</button>
+        <p class="boot-note">
+          v1 필수 · 카메라 스카우터(차원 렌즈). 권한을 허용하지 않으면 게임을 시작할 수 없습니다.
+          권한 확인 직후 <b>카메라는 즉시 꺼지고</b>, 전투 중에는 꺼진 채로 돌아갑니다.
+          영상은 기기 안에서만 처리되고 <b>녹화·캡처 기능은 없습니다.</b>
+        </p>
+        <div id="bootError" class="boot-error" hidden></div>
+      </div>
+
+      <div id="permissionPanel" class="permission-panel">
+        <h3 id="permissionTitle">카메라 권한이 필요합니다</h3>
+        <p id="permissionBody"></p>
+        <div class="permission-actions">
+          <button id="btnRetryCamera" class="btn" type="button">다시 시도</button>
+          <span id="permissionCode" class="code"></span>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-box__head">
+          <span class="badge badge--dev">DEV / PREVIEW</span>
+          <span>개발·검수용 보조 옵션</span>
+        </div>
+        <p>
+          카메라가 없는 데스크톱에서 UI·전투 루프만 확인하는 모드입니다. 실제 카메라 화면이 아니며,
+          게임 내내 <b>PREVIEW</b> 배지가 표시됩니다. (카메라 권한 게이트는 실제 시작 경로에서만 해제됩니다.)
+        </p>
+        <button id="btnPreviewStart" class="btn btn--ghost btn--wide" type="button">프리뷰 시뮬레이션으로 확인</button>
+      </div>
+
+      <p class="boot-foot">빌드 없음 · ES Modules · GitHub Pages 정적 배포 · v0.1.0</p>
+    </div>
+  </section>
+
+  <!-- =========================== WEAPON =========================== -->
+  <section id="screenWeapon" class="screen screen--weapon">
+    <header class="sub-header">
+      <button id="btnWeaponBack" class="btn btn--icon" type="button" aria-label="뒤로">←</button>
+      <div class="sub-header__text">
+        <h2>무기를 선택하세요 <small>CHOOSE YOUR WEAPON</small></h2>
+        <p>클래스는 없습니다. 무기 하나로 시작하고, 레벨업은 <b>기본 공격만</b> 강화됩니다.</p>
+      </div>
+      <span id="modeBadge" class="badge">PREVIEW</span>
+    </header>
+
+    <div id="weaponGrid" class="weapon-grid"></div>
+
+    <p class="weapon-foot">
+      액티브 스킬은 몹이 떨어뜨리는 <b>스킬북(SKILLBOOK)</b>으로만 습득합니다.
+      기본 <b>3슬롯</b>, 숨겨진 <b>각성(AWAKENING)</b> 획득 시 <b>5슬롯</b>으로 확장됩니다.
+    </p>
+  </section>
+
+  <!-- ============================ GAME ============================ -->
+  <section id="screenGame" class="screen screen--game">
+    <canvas id="gameCanvas" class="game-canvas"></canvas>
+
+    <div id="hud" class="hud">
+      <div class="hud-top">
+        <div class="hud-vitals">
+          <div class="bar bar--hp">
+            <span class="bar__fill" id="hpFill"></span>
+            <span class="bar__label">HP</span>
+            <b class="bar__text" id="hpText">100/100</b>
+          </div>
+          <div class="bar bar--mp">
+            <span class="bar__fill" id="mpFill"></span>
+            <span class="bar__label">MP</span>
+            <b class="bar__text" id="mpText">30/30</b>
+          </div>
+          <div class="bar bar--xp">
+            <span class="bar__fill" id="xpFill"></span>
+            <span class="bar__label">XP</span>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="hud-badges">
+            <span id="modeBadge2" class="badge">PREVIEW</span>
+            <span id="transportBadge" class="badge badge--net">MOCK</span>
+          </div>
+          <div class="hud-row">
+            <b id="lvText">LV.1</b>
+            <span id="timeText">00:00</span>
+            <span class="hud-kill">KILL <b id="killText">0</b></span>
+          </div>
+          <canvas id="radarCanvas" class="radar" width="96" height="96"></canvas>
+          <div class="hud-nearby">주변 <b id="nearbyCount">0</b> · <span id="riftHint">…</span></div>
+        </div>
+      </div>
+
+      <div class="hud-prof">
+        <span id="profLabel" class="hud-prof__label">무기 숙련</span>
+        <div class="bar bar--prof"><span class="bar__fill" id="profFill"></span></div>
+        <b id="profText" class="hud-prof__lv">LV.0</b>
+      </div>
+
+      <div id="bannerLayer" class="banner-layer"></div>
+      <div id="toastLayer" class="toast-layer"></div>
+
+      <div class="hud-bottom">
+        <div id="joystick" class="joystick" aria-label="이동 조이스틱">
+          <div class="joy-base"></div>
+          <div class="joy-knob"></div>
+        </div>
+        <div class="hud-actions">
+          <button id="btnStealth" class="btn btn--stealth" type="button" data-on="false" aria-label="노출/스텔스 전환">
+            <span class="stealth-dot"></span><span id="stealthLabel">스텔스</span>
+          </button>
+          <button id="btnPause" class="btn btn--square" type="button" aria-label="일시정지">❚❚</button>
+          <button id="btnScouter" class="btn btn--lens" type="button">
+            <span class="lens-ico">◉</span>
+            <span class="lens-ico__label">차원 렌즈</span>
+            <small>Q</small>
+          </button>
+        </div>
+      </div>
+
+      <div id="skillSlots" class="skill-slots"></div>
+
+      <div class="pc-hint">WASD 이동 · 1~5 스킬 · Q 차원 렌즈 · ESC 일시정지 · 마우스 조준</div>
+    </div>
+  </section>
+
+  <!-- =========================== SCOUTER ========================== -->
+  <section id="scouterRoot" class="screen screen--scouter">
+    <div class="lens-stage">
+      <video id="scouterVideo" class="lens-video" autoplay muted playsinline></video>
+      <canvas id="scouterSim" class="lens-sim hidden"></canvas>
+      <canvas id="scouterOverlay" class="lens-overlay"></canvas>
+
+      <div class="lens-topbar">
+        <div class="lens-title">
+          <span class="lens-dot"></span>
+          <span>차원 렌즈<small>DIMENSION LENS</small></span>
+        </div>
+        <div class="lens-badges">
+          <span id="lensMode" class="badge">PREVIEW</span>
+          <span id="lensTransport" class="badge badge--net">MOCK</span>
+        </div>
+      </div>
+
+      <div class="lens-statusbar">
+        <span id="lensStatus">차원 렌즈 ON — 평행세계가 겹쳐 보입니다</span>
+        <span id="lensHeading">N 0°</span>
+      </div>
+
+      <canvas id="scouterRadar" class="scouter-radar"></canvas>
+
+      <div class="lens-controls">
+        <button id="btnLensScan" class="btn btn--primary" type="button">◈ 스캔</button>
+        <button id="btnLensClose" class="btn" type="button">닫기</button>
+      </div>
+    </div>
+
+    <div class="lens-panel">
+      <div class="lens-share">
+        <div class="lens-share__text">
+          <b>주변에 나를 노출</b>
+          <span id="lensShareLabel">스텔스 — 나는 아무에게도 감지되지 않습니다</span>
+        </div>
+        <button id="btnLensShare" class="toggle" type="button" data-on="false">노출 OFF</button>
+      </div>
+
+      <div class="lens-panel__head">
+        <h3>주변 플레이어 <b id="lensCount">0</b></h3>
+        <span class="lens-sub">현실의 평범한 사람 → 차원의 진짜 정체</span>
+      </div>
+      <div id="lensPlayers" class="lens-players"></div>
+      <div id="lensEmpty" class="lens-empty">반경 160m 내 감지된 플레이어가 없습니다. 이동하며 다시 스캔해 보세요.</div>
+
+      <div class="lens-panel__head lens-panel__head--sub">
+        <h3>차원 균열 신호</h3>
+        <span id="lensMasked" class="lens-sub">…</span>
+      </div>
+      <div id="lensSpots" class="lens-spots"></div>
+      <div id="lensSpotsEmpty" class="lens-empty">확인된 균열 없음</div>
+
+      <p class="lens-foot">카메라 영상은 기기 안에서만 처리됩니다 · 녹화·캡처·저장 없음</p>
+    </div>
+  </section>
+
+  <!-- =========================== MODALS =========================== -->
+  <div id="modalLayer" class="modal-layer" aria-hidden="true">
+    <div id="pauseModal" class="modal">
+      <h2>일시정지 <small>PAUSED</small></h2>
+      <div id="pauseStats" class="modal-stats"></div>
+      <div class="modal-actions">
+        <button id="btnResume" class="btn btn--primary" type="button">계속하기</button>
+        <button id="btnPauseScouter" class="btn" type="button">차원 렌즈 열기</button>
+        <button id="btnHelp" class="btn" type="button">조작법</button>
+        <button id="btnQuit" class="btn btn--danger" type="button">타이틀로</button>
+      </div>
+    </div>
+
+    <div id="replaceModal" class="modal">
+      <h2>스킬 슬롯이 가득 찼습니다 <small>SLOT FULL</small></h2>
+      <p class="modal-desc">새 스킬북을 습득하려면 기존 스킬 하나를 교체해야 합니다.</p>
+      <div id="replaceNew" class="replace-new"></div>
+      <div id="replaceList" class="replace-list"></div>
+      <div class="modal-actions">
+        <button id="btnReplaceDiscard" class="btn btn--danger" type="button">스킬북 버리기</button>
+      </div>
+    </div>
+
+    <div id="resultModal" class="modal">
+      <h2 id="resultTitle">전투 불능</h2>
+      <div id="resultStats" class="modal-stats"></div>
+      <div class="modal-actions">
+        <button id="btnRestart" class="btn btn--primary" type="button">다시 도전</button>
+        <button id="btnChangeWeapon" class="btn" type="button">무기 바꾸기</button>
+      </div>
+    </div>
+
+    <div id="helpModal" class="modal modal--help">
+      <h2>조작법 <small>CONTROLS</small></h2>
+      <ul class="help-list">
+        <li><b>이동</b> — 모바일: 왼쪽 조이스틱 / PC: WASD·방향키</li>
+        <li><b>기본 공격</b> — 자동. 레벨업하면 기본 공격만 강화됩니다.</li>
+        <li><b>스킬</b> — 자동 시전. 슬롯을 탭(또는 1~5)하면 ON/OFF.</li>
+        <li><b>차원 렌즈</b> — Q 또는 버튼. 전투가 멈추고 주변을 스캔합니다.</li>
+        <li><b>비밀 스팟</b> — 서버가 거리 판정. 반경에 들어가면 균열이 열립니다.</li>
+      </ul>
+      <p class="modal-desc">스킬은 몹 드롭 스킬북으로만 습득합니다. 기본 3슬롯, 각성 시 5슬롯.</p>
+      <div class="modal-actions">
+        <button id="btnHelpClose" class="btn btn--primary" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scanlines" aria-hidden="true"></div>
+</div>
+
+<noscript>이 게임은 JavaScript 모듈이 필요합니다.</noscript>
+<script type="module" src="./game.js"></script>
 </body>
 </html>
