@@ -1,0 +1,15 @@
+{
+  "name": "fakeme",
+  "version": "0.2.0",
+  "private": true,
+  "description": "패러렐 시티 : 차원 렌즈 — 현실 연동 RPG (정적 웹게임)",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --sourcemap --outfile=dist/bundle.js",
+    "build:dev": "esbuild src/main.js --bundle --sourcemap --outfile=dist/bundle.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
