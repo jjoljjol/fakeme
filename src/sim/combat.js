@@ -13,6 +13,7 @@
 import { CONFIG, PROGRESSION, DROPS } from '../data/config.js';
 import { WEAPONS } from '../data/weapons.js';
 import { SKILLS } from '../data/skills.js';
+import { PERSPECTIVE } from '../render/camera.js';
 
 const RAD = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -200,7 +201,7 @@ export const combatMethods = {
       this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 70, t: 0, dur: 0.4, color: '#0284c7' });
     }
   },
-  _hurtPlayer(amount) {
+  _hurtPlayer(amount, fromX, fromY) {
     const p = this.player;
     if (!p || p.invuln > 0 || this.debugInvincible) return;
     let dmg = amount;
@@ -212,6 +213,11 @@ export const combatMethods = {
     }
     p.hp -= dmg;
     p.invuln = CONFIG.player.invulnerabilitySec;
+    if (fromX != null) {
+      const a = Math.atan2(p.y - fromY, p.x - fromX);
+      p.kvx = (p.kvx || 0) + Math.cos(a) * PERSPECTIVE.hitKnockback;
+      p.kvy = (p.kvy || 0) + Math.sin(a) * PERSPECTIVE.hitKnockback;
+    }
     this.shake = Math.min(10, this.shake + 3);
     this.flash = 1;
     this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 18, r1: 46, t: 0, dur: 0.25, color: '#dc2626' });

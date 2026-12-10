@@ -10,6 +10,7 @@
 
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TYPES, ENEMY_SCHEDULE } from '../data/enemies.js';
+import { PERSPECTIVE } from '../render/camera.js';
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -43,11 +44,23 @@ export const spawnMethods = {
     const dmgMul = 1 + (t / 180) * 0.5;
     const ring = opts.ring || rand(CONFIG.spawn.ringMin, CONFIG.spawn.ringMax);
     const angle = opts.angle != null ? opts.angle : rand(0, TAU);
+    /* 스폰 지점이 벽 밖이면 y축으로 반사한다 — 링 거리를 유지해
+       플레이어 코앞에 튀어나오지 않게 한다. */
+    const lim = PERSPECTIVE.wallX - (def.radius || 0);
+    let sx = p.x + Math.cos(angle) * ring;
+    let sy = p.y + Math.sin(angle) * ring;
+    if (sx > lim || sx < -lim) {
+      const a2 = Math.PI - angle;
+      sx = p.x + Math.cos(a2) * ring;
+      sy = p.y + Math.sin(a2) * ring;
+      if (sx > lim) sx = lim;
+      else if (sx < -lim) sx = -lim;
+    }
     const e = {
       id: ++this._enemyId,
       typeId,
-      x: p.x + Math.cos(angle) * ring,
-      y: p.y + Math.sin(angle) * ring,
+      x: sx,
+      y: sy,
       hp: def.hp * hpMul * (def.elite || def.boss ? 1 : 1),
       maxHp: def.hp * hpMul,
       speed: def.speed,

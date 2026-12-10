@@ -24,6 +24,8 @@ export const enemyMethods = {
       const sp = e.speed * slow;
       e.x += (dx / d) * sp * dt + e.kvx * dt;
       e.y += (dy / d) * sp * dt + e.kvy * dt;
+      e.wallCd = Math.max(0, (e.wallCd || 0) - dt);
+      this._clampStreetBounce(e, e.r);
       e.kvx *= Math.exp(-7 * dt);
       e.kvy *= Math.exp(-7 * dt);
       e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -35,17 +37,19 @@ export const enemyMethods = {
         if (e.pulseTimer <= 0) {
           e.pulseTimer = 5.5;
           this._effect({ kind: 'ring', x: e.x, y: e.y, r0: 30, r1: 250, t: 0, dur: 0.7, color: '#be123c' });
-          if (Math.hypot(p.x - e.x, p.y - e.y) < 250) this._hurtPlayer(e.damage * 0.55);
+          if (Math.hypot(p.x - e.x, p.y - e.y) < 250) this._hurtPlayer(e.damage * 0.55, e.x, e.y);
         }
       }
 
       if (d < hitR + e.r && e.touchCd <= 0) {
         e.touchCd = CONFIG.player.touchCooldownSec;
-        this._hurtPlayer(e.damage);
+        this._hurtPlayer(e.damage, e.x, e.y);
         e.kvx -= (dx / d) * 90;
         e.kvy -= (dy / d) * 90;
       }
     }
+    this._separateEnemies();
+    for (const e of this.enemies) if (!e.dead) this._clampStreet(e, e.r);
     this.enemies = this.enemies.filter((e) => !e.dead);
   },
   _updateSecretMarkers(dt) {
