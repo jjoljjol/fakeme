@@ -2,7 +2,7 @@
  * src/render/camera.js — 가짜 3D(2.5D) 시점 변환 (Phase 3)
  * -------------------------------------------------------------------------
  *  · 월드 좌표(위에서 본 평면)를 "비스듬히 누운 지면"처럼 화면에 투영한다.
- *  · 멀수록(화면 위) 위로 압축되고 작게, 가까울수록(화면 아래) 크게 보인다.
+ *  · 2단계: 소실점 원근. 지면 격자·건물 옆면이 한 점으로 모인다.
  *  · 전투 판정·스폰·충돌은 월드 좌표를 그대로 쓴다. 이 파일은 화면 변환만 한다.
  *  · 수치는 전부 PERSPECTIVE 하나에 모았다. 여기만 고치면 강도가 바뀐다.
  * ========================================================================= */
@@ -12,48 +12,74 @@ export const PERSPECTIVE = {
   horizon: 0.34,
   /* 카메라 중심(플레이어)이 놓이는 화면 높이 비율 */
   anchor: 0.62,
-  /* 월드 y 1유닛이 화면에서 차지하는 세로 픽셀. 1 = 위에서 본 평면, 작을수록 눕는다 */
+  /* 평행 투영일 때 월드 y 1유닛이 차지하는 세로 픽셀 (원근 보정의 기준값) */
   tilt: 0.6,
-  /* 화면 위/아래로 보이는 월드 깊이(유닛). 크면 더 멀리까지 보인다 */
-  depthRange: 520,
-  /* 화면 맨 위(먼 곳)와 맨 아래(가까운 곳)의 스프라이트 배율 */
-  scaleFar: 0.62,
-  scaleNear: 1.12,
-  /* 먼 물체가 화면 중앙으로 모이는 정도. 0 = 평행 투영(횡스크롤 느낌) */
-  converge: 0.12,
+  /* 카메라에서 플레이어 평면까지의 거리(월드 유닛). 작을수록 원근이 강하다 */
+  depthNear: 1600,
+  /* 원근 강도. 1 = 완전 원근, 작을수록 평행에 가깝다 */
+  persp: 0.8,
+  /* 소실점 x 위치(화면 비율). 0.5 = 화면 중앙 */
+  vanishX: 0.5,
+  /* 깊이 배율 범위 */
+  spriteScale: 1,
+  scaleMin: 0.5,
+  scaleMax: 1.2,
   /* 원경 안개 세기(0~1) */
   fog: 0.55,
+  /* 빛이 오는 방향(좌상단). 그림자는 반대(우하단)로 떨어진다 */
+  light: { x: -0.55, y: -0.83 },
+  /* 접지 그림자 길이(픽셀)와 납작함(세로/가로) */
+  shadow: { len: 9, squash: 0.34 },
+  /* 캐릭터·나무·가로등 세로 늘림(돌아설 때 납작해 보이지 않게) */
+  stretch: 1.12,
+  /* 건물 옆면 깊이(건물 높이 대비) */
+  sideDepth: 0.22,
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /**
  * 카메라 중심(camX, camY)과 화면 크기로 투영 함수를 만든다.
  * 반환값:
- *   px(wx, wy)  월드 x → 화면 x
- *   py(wy)      월드 y → 화면 y
+ *   px(wx, wy)  월드 x → 화면 x (소실점으로 수렴)
+ *   py(wy)      월드 y → 화면 y (지평선으로 수렴)
  *   scale(wy)   깊이 배율(먼 곳 < 1 < 가까운 곳)
  *   depth(wy)   0(먼 곳) ~ 1(가까운 곳)
- *   groundTop   지면이 시작하는 화면 y (지평선)
+ *   vpx/horizonY 소실점 화면 좌표
+ *   groundTop   지면이 시작하는 화면 y (= horizonY)
  *   worldTop/Bottom/Left/Right  화면에 보이는 월드 범위
  */
 export function createView(camX, camY, W, H) {
   const P = PERSPECTIVE;
-  const groundTop = H * P.horizon;
+  const horizonY = H * P.horizon;
   const anchorY = H * P.anchor;
+  const vpx = W * P.vanishX;
+  const D0 = P.depthNear;
+  const p = P.persp;
 
-  const depth = (wy) => clamp01(0.5 + (wy - camY) / (2 * P.depthRange));
-  const scale = (wy) => lerp(P.scaleFar, P.scaleNear, depth(wy));
-  const py = (wy) => anchorY + (wy - camY) * P.tilt;
-  const px = (wx, wy) => W / 2 + (wx - camX) * lerp(1 - P.converge, 1, depth(wy));
+  /* 카메라 평면에서의 거리 비. 플레이어 평면에서 1, 멀수록 0에 가깝다 */
+  const kOf = (wy) => {
+    const z = Math.max(80, D0 + (camY - wy));
+    return Math.pow(D0 / z, p);
+  };
+  const py = (wy) => horizonY + (anchorY - horizonY) * kOf(wy);
+  const px = (wx, wy) => vpx + (wx - camX) * kOf(wy);
+  const scale = (wy) => clamp(kOf(wy), P.scaleMin, P.scaleMax) * P.spriteScale;
+  const depth = (wy) => clamp01((py(wy) - horizonY) / (H - horizonY));
+
+  /* 화면 아래 끝에 해당하는 월드 y (k = (H-horizon)/(anchor-horizon)) */
+  const kBottom = (H - horizonY) / (anchorY - horizonY);
+  const zBottom = D0 * Math.pow(kBottom, -1 / p);
+  const worldBottom = camY + (D0 - zBottom);
 
   return {
-    W, H, P, camX, camY, groundTop, anchorY,
+    W, H, P, camX, camY, groundTop: horizonY, horizonY, anchorY, vpx,
     depth, scale, px, py,
-    worldTop: camY - (anchorY - groundTop) / P.tilt,
-    worldBottom: camY + (H - anchorY) / P.tilt,
-    worldLeft: camX - (W / 2) / (1 - P.converge),
-    worldRight: camX + (W / 2) / (1 - P.converge),
+    worldTop: camY - 4000,
+    worldBottom,
+    worldLeft: camX - W * 1.3,
+    worldRight: camX + W * 1.3,
   };
 }
