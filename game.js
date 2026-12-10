@@ -19,6 +19,7 @@ import {
 import {
   ScouterView, SimulatedSensorSource, SensorRegistry, HeadingProvider,
 } from './scouter.js';
+import { enemyMethods } from './src/sim/enemies.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -1198,43 +1199,6 @@ class Game {
     return e;
   }
 
-  _updateEnemies(dt) {
-    const p = this.player;
-    const hitR = CONFIG.world.playerRadius;
-    for (const e of this.enemies) {
-      if (e.dead) continue;
-      const dx = p.x - e.x;
-      const dy = p.y - e.y;
-      const d = Math.hypot(dx, dy) || 1;
-      const slow = e.slowTimer > 0 ? 1 - e.slowPct : 1;
-      e.slowTimer = Math.max(0, e.slowTimer - dt);
-      const sp = e.speed * slow;
-      e.x += (dx / d) * sp * dt + e.kvx * dt;
-      e.y += (dy / d) * sp * dt + e.kvy * dt;
-      e.kvx *= Math.exp(-7 * dt);
-      e.kvy *= Math.exp(-7 * dt);
-      e.hitFlash = Math.max(0, e.hitFlash - dt);
-      e.touchCd = Math.max(0, e.touchCd - dt);
-      e.bob += dt * 3;
-
-      if (e.boss) {
-        e.pulseTimer -= dt;
-        if (e.pulseTimer <= 0) {
-          e.pulseTimer = 5.5;
-          this._effect({ kind: 'ring', x: e.x, y: e.y, r0: 30, r1: 250, t: 0, dur: 0.7, color: '#be123c' });
-          if (Math.hypot(p.x - e.x, p.y - e.y) < 250) this._hurtPlayer(e.damage * 0.55);
-        }
-      }
-
-      if (d < hitR + e.r && e.touchCd <= 0) {
-        e.touchCd = CONFIG.player.touchCooldownSec;
-        this._hurtPlayer(e.damage);
-        e.kvx -= (dx / d) * 90;
-        e.kvy -= (dy / d) * 90;
-      }
-    }
-    this.enemies = this.enemies.filter((e) => !e.dead);
-  }
 
   _hurtPlayer(amount) {
     const p = this.player;
@@ -1610,14 +1574,6 @@ class Game {
     this._toast(`차원 균열 획득 — ${itemDrop.name}`, 'lens', 3200);
   }
 
-  _updateSecretMarkers(dt) {
-    for (const m of this.secretMarkers) {
-      m.t += dt;
-      if (!m.claiming && Math.hypot(this.player.x - m.x, this.player.y - m.y) < 46) {
-        this._claimSpot(m);
-      }
-    }
-  }
 
   /* ------------------------------------------------------- 주변 플레이어 */
   _onNearbyPlayers(players) {
@@ -2524,6 +2480,9 @@ class Game {
     };
   }
 }
+
+/* sim/enemies.js의 메서드를 Game.prototype에 붙인다 (A4 분리 — 본문 동일) */
+Object.assign(Game.prototype, enemyMethods);
 
 /* =========================================================================
  * 부트스트랩
