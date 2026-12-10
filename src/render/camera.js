@@ -4,7 +4,8 @@
  *  · 월드 좌표(위에서 본 평면)를 "비스듬히 누운 지면"처럼 화면에 투영한다.
  *  · 2단계: 소실점 원근. 지면 격자·건물 옆면이 한 점으로 모인다.
  *  · 전투 판정·스폰·충돌은 월드 좌표를 그대로 쓴다. 이 파일은 화면 변환만 한다.
- *  · 수치는 전부 PERSPECTIVE 하나에 모았다. 여기만 고치면 강도가 바뀐다.
+ *  · 화면 모양 수치는 전부 PERSPECTIVE 하나에 모았다. 여기만 고치면 강도가 바뀐다.
+ *  · 판정에 쓰는 값(벽 x, 벽 튕김, 겹침, 넉백)은 src/core/street.js에 있다.
  * ========================================================================= */
 
 export const PERSPECTIVE = {
@@ -38,22 +39,14 @@ export const PERSPECTIVE = {
   shade: 0.42,
   rim: 0.1,
   contact: 0.55,
-  /* 거리 양옆 건물 벽: 안쪽 면의 월드 x, 높이, 구간 길이, 구간 사이 */
-  wallX: 460,
+  /* 거리 양옆 건물 벽의 모양: 높이, 폭, 깊이, 구간 길이, 구간 사이.
+     벽 안쪽 면의 월드 x(판정 기준)는 src/core/street.js의 STREET.wallX다. */
   wallLowHeight: 70,
   wallWidth: 220,
   wallDepth: 170,
   wallHeight: 240,
   wallSeg: 300,
   wallGap: 70,
-  /* 벽에 부딪힌 몹이 안쪽으로 튕기는 속도와 간격 */
-  wallBounce: 80,
-  wallBounceCd: 0.45,
-  /* 몹끼리 겹침 풀기 — 약하게, 격자 셀 크기 */
-  sepStrength: 0.15,
-  sepCell: 48,
-  /* 플레이어 피격 넉백 속도 */
-  hitKnockback: 0,
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

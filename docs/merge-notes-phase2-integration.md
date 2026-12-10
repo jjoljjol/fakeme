@@ -2,6 +2,10 @@
 
 A1(`b934690`)에서 시작해 아래 순서로 병합했다. 어느 쪽 기능도 버리지 않았다.
 
+> **앞으로 만드는 브랜치는 `./data.js`가 아니라 `src/data/*`를 import한다.**
+> `data.js`는 A5에서 지워졌다. 무기·스킬·적·스프라이트는 각 파일에서,
+> CONFIG·PROGRESSION·DROPS·AWAKENING·RELICS는 `src/data/config.js`에서 가져온다.
+
 | 순서 | 브랜치 | 커밋 | 결과 |
 |---|---|---|---|
 | 1 | A2 입력 | `bfdc3c7` | 충돌 없음 |
@@ -32,6 +36,16 @@ A1(`b934690`)에서 시작해 아래 순서로 병합했다. 어느 쪽 기능�
 5. **`dist/bundle.js` 충돌** — 병합 때마다 `--ours`로 두고 그 자리에서 `npm run build`로
    다시 만들었다. 마지막 커밋의 번들이 최신이다.
 6. **A3 병합 때 생긴 주석 한 줄 중복** (`/* ====` 두 번) — 한 줄 지웠다.
+
+## 마무리 단위에서 추가로 고친 것
+
+7. **판정 값을 `src/core/street.js`로 옮겼다** — `wallX`·`wallBounce`·`wallBounceCd`·
+   `sepStrength`·`sepCell`·`hitKnockback`는 판정에 쓰이므로 `render/camera.js`에서
+   `core/street.js`로 옮겼다. `game.js`와 `src/sim/*.js`가 모두 이 파일을 읽는다.
+   이제 `src/sim/*`는 그리기 층을 import하지 않는다. 값은 그대로다.
+8. **벽과 소품을 깊이(y) 순서로 한 번에 그렸다** — `_drawSceneDepth`가 벽 구간과
+   소품을 y로 섞어 먼 것부터 그린다. 또 소품을 벽 안쪽(|x| < wallX)에만 배치해
+   벽을 뚫고 보이던 나무·기둥을 없앴다.
 
 ## 건드리지 않은 것
 

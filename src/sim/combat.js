@@ -13,7 +13,7 @@
 import { CONFIG, PROGRESSION, DROPS } from '../data/config.js';
 import { WEAPONS } from '../data/weapons.js';
 import { SKILLS } from '../data/skills.js';
-import { PERSPECTIVE } from '../render/camera.js';
+import { STREET } from '../core/street.js';
 
 const RAD = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -215,8 +215,8 @@ export const combatMethods = {
     p.invuln = CONFIG.player.invulnerabilitySec;
     if (fromX != null) {
       const a = Math.atan2(p.y - fromY, p.x - fromX);
-      p.kvx = (p.kvx || 0) + Math.cos(a) * PERSPECTIVE.hitKnockback;
-      p.kvy = (p.kvy || 0) + Math.sin(a) * PERSPECTIVE.hitKnockback;
+      p.kvx = (p.kvx || 0) + Math.cos(a) * STREET.hitKnockback;
+      p.kvy = (p.kvy || 0) + Math.sin(a) * STREET.hitKnockback;
     }
     this.shake = Math.min(10, this.shake + 3);
     this.flash = 1;

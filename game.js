@@ -31,6 +31,7 @@ import { skillMethods } from './src/sim/skills.js';
 import { enemyMethods } from './src/sim/enemies.js';
 import { pickupMethods } from './src/sim/pickups.js';
 import { createView, PERSPECTIVE } from './src/render/camera.js';
+import { STREET } from './src/core/street.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -606,6 +607,10 @@ class Game {
         hue: rng(),
       });
     }
+    /* 벽 밖(건물 안)은 그리지 않는다 — 벽을 뚫고 보이던 나무·기둥 제거 */
+    this.props = this.props.filter((pr) => Math.abs(pr.x) < STREET.wallX - 8);
+    /* 깊이 정렬용 — 먼 것(y 작은 것)부터 */
+    this.props.sort((a, b) => a.y - b.y);
   }
 
   /* --------------------------------------------------------------- loop */
@@ -656,7 +661,7 @@ class Game {
   /* 거리 경계 — 벽 안쪽 면(world x = ±wallX)을 넘지 못하게 민다.
      x만 자르므로 y 이동은 그대로라 경계에 붙어도 멈추지 않는다. */
   _clampStreet(o, r) {
-    const lim = PERSPECTIVE.wallX - r;
+    const lim = STREET.wallX - r;
     if (o.x > lim) {
       o.x = lim;
       if (o.kvx > 0) o.kvx = 0;
@@ -668,13 +673,13 @@ class Game {
 
   /* 몹용 — 벽에 닿으면 안쪽으로 살짝 튕긴다 (붙어서 미끄러지지 않게) */
   _clampStreetBounce(e, r) {
-    const lim = PERSPECTIVE.wallX - r;
+    const lim = STREET.wallX - r;
     const side = e.x > lim ? 1 : e.x < -lim ? -1 : 0;
     if (!side) return;
     e.x = side * lim;
     if ((e.wallCd || 0) > 0) return;
-    e.wallCd = PERSPECTIVE.wallBounceCd;
-    e.kvx = -side * PERSPECTIVE.wallBounce;
+    e.wallCd = STREET.wallBounceCd;
+    e.kvx = -side * STREET.wallBounce;
   }
 
   /* 몹끼리 겹침 풀기 — 격자로 이웃만 보고 아주 약하게 민다 */
@@ -684,7 +689,7 @@ class Game {
   }
 
   _separatePass() {
-    const cell = PERSPECTIVE.sepCell;
+    const cell = STREET.sepCell;
     const grid = new Map();
     for (const e of this.enemies) {
       if (e.dead) continue;
@@ -722,7 +727,7 @@ class Game {
               nx = dx / d;
               ny = dy / d;
             }
-            const push = (min - d) * PERSPECTIVE.sepStrength * 0.5;
+            const push = (min - d) * STREET.sepStrength * 0.5;
             e.x -= nx * push;
             e.y -= ny * push;
             o.x += nx * push;
@@ -1169,7 +1174,6 @@ class Game {
   }
 
   /* -------------------------------------------------------------- render */
-  /* -------------------------------------------------------------- render */
   _render(dt) {
     const c = this.dom.gameCanvas;
     if (!c || !this.player) return;
@@ -1187,8 +1191,9 @@ class Game {
 
     this._drawSky(ctx, W, H, view);
     this._drawGround(ctx, W, H, view);
-    this._drawStreetWalls(ctx, W, H, view);
-    this._drawProps(ctx, W, H, view);
+    /* 벽과 소품은 깊이(y) 순서를 섞어 그린다 — 벽 뒤의 나무가 벽 위로
+       올라오지 않게. 방법은 _drawSceneDepth 참고. */
+    this._drawSceneDepth(ctx, W, H, view);
     this._drawSecretMarkers(ctx, W, H, view);
     this._drawDrops(ctx, W, H, view);
     this._drawGems(ctx, W, H, view);
@@ -1425,24 +1430,20 @@ class Game {
   /* 거리 양옆 건물 — 광장이 아니라 거리처럼 보이게.
      앞면은 카메라를, 옆면은 소실점 쪽을 향한다. x는 카메라 기준 고정 거리,
      y는 월드 고정이라 지나간다. 창문 배치는 한 번만 계산한다. */
-  _drawStreetWalls(ctx, W, H, view) {
+  /* 벽 구간 목록 — 화면에 보이는 것만, 먼 것(y 작은 것)부터.
+     소품과 섞어 그릴 때(_drawSceneDepth) 쓴다. */
+  _collectWallSegs(view, W, H) {
     const P = view.P;
     const top = view.groundTop;
     const seg = P.wallSeg;
     const gap = P.wallGap;
     const h = P.wallHeight;
     const halfW = P.wallWidth / 2;
-    const depth = P.wallDepth;
-    if (!this._wallWin) {
-      const r = mulberry32(4242);
-      this._wallWin = [];
-      for (let i = 0; i < 6; i++) this._wallWin.push([0.18 + (i % 3) * 0.28, 0.2 + Math.floor(i / 3) * 0.32, r()]);
-    }
     const yStart = Math.floor((view.camY - 1900) / (seg + gap)) * (seg + gap);
     const yEnd = view.camY + 900;
+    const out = [];
     for (const side of [-1, 1]) {
-      const wx = side * (P.wallX + P.wallWidth / 2);
-      const innerX = side > 0 ? wx - halfW : wx + halfW;
+      const wx = side * (STREET.wallX + halfW);
       for (let wy = yStart; wy < yEnd; wy += seg + gap) {
         const yb = wy + seg;
         const sF = view.scale(yb);
@@ -1452,6 +1453,34 @@ class Game {
         const xL = view.px(wx - halfW, yb);
         const xR = view.px(wx + halfW, yb);
         if (xR < -80 || xL > W + 80) continue;
+        out.push({ side, wx, yb });
+      }
+    }
+    out.sort((a, b) => a.yb - b.yb);
+    return out;
+  }
+
+  /* 벽 한 구간 — 옆면(소실점 쪽)을 먼저, 앞면을 나중에 그린다 */
+  _drawWallSeg(ctx, W, H, view, side, wx, yb) {
+    const P = view.P;
+    const top = view.groundTop;
+    const gap = P.wallGap;
+    const h = P.wallHeight;
+    const halfW = P.wallWidth / 2;
+    const depth = P.wallDepth;
+    if (!this._wallWin) {
+      const r = mulberry32(4242);
+      this._wallWin = [];
+      for (let i = 0; i < 6; i++) this._wallWin.push([0.18 + (i % 3) * 0.28, 0.2 + Math.floor(i / 3) * 0.32, r()]);
+    }
+    {
+      const innerX = side > 0 ? wx - halfW : wx + halfW;
+      {
+        const sF = view.scale(yb);
+        const yF = view.py(yb);
+        const hF = h * sF;
+        const xL = view.px(wx - halfW, yb);
+        const xR = view.px(wx + halfW, yb);
         /* 옆면 — 소실점 쪽 면. 빛은 좌상단이라 오른쪽 건물의 왼면이 밝다 */
         const yBack = yb - depth;
         const sB = view.scale(yBack);
@@ -1498,15 +1527,29 @@ class Game {
   }
 
   /* 소품 — 빛은 좌상단, 그림자는 우하단. 세로로 살짝 늘린다 */
-  _drawProps(ctx, W, H, view) {
+  /* 벽과 소품을 y 하나로 섞어 먼 것부터 그린다.
+     이렇게 해야 벽 뒤(먼 쪽)의 나무는 벽보다 먼저 그려져 가리고,
+     벽 앞의 소품은 벽 위에 올라간다. */
+  _drawSceneDepth(ctx, W, H, view) {
+    const segs = this._collectWallSegs(view, W, H);
+    const props = this.props;
+    let pi = 0;
+    for (const sg of segs) {
+      while (pi < props.length && props[pi].y <= sg.yb) this._drawProp(ctx, W, H, view, props[pi++]);
+      this._drawWallSeg(ctx, W, H, view, sg.side, sg.wx, sg.yb);
+    }
+    while (pi < props.length) this._drawProp(ctx, W, H, view, props[pi++]);
+  }
+
+  _drawProp(ctx, W, H, view, pr) {
     const top = view.groundTop;
     const ST = view.P.stretch;
     const SH = view.P.shadow;
-    for (const pr of this.props) {
+    {
       const s = view.scale(pr.y);
       const x = view.px(pr.x, pr.y);
       const y = view.py(pr.y);
-      if (x < -140 || x > W + 140 || y < top - 80 || y > H + 140) continue;
+      if (x < -140 || x > W + 140 || y < top - 80 || y > H + 140) return;
       const shx = x + view.P.light.x * -SH.len * s;
       const shy = y + view.P.light.y * -SH.len * s * 0.45;
       if (pr.kind === 'puddle') {

@@ -10,7 +10,7 @@
 
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TYPES, ENEMY_SCHEDULE } from '../data/enemies.js';
-import { PERSPECTIVE } from '../render/camera.js';
+import { STREET } from '../core/street.js';
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -46,7 +46,7 @@ export const spawnMethods = {
     const angle = opts.angle != null ? opts.angle : rand(0, TAU);
     /* 스폰 지점이 벽 밖이면 y축으로 반사한다 — 링 거리를 유지해
        플레이어 코앞에 튀어나오지 않게 한다. */
-    const lim = PERSPECTIVE.wallX - (def.radius || 0);
+    const lim = STREET.wallX - (def.radius || 0);
     let sx = p.x + Math.cos(angle) * ring;
     let sy = p.y + Math.sin(angle) * ring;
     if (sx > lim || sx < -lim) {
