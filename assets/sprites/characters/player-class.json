@@ -1,0 +1,163 @@
+{
+  "name": "player-class",
+  "source": "docs/character-designs/ (muse player-neon-cutter)",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 8,
+  "rows": 2,
+  "anchor": {
+    "x": 12,
+    "y": 23
+  },
+  "anchorNote": "발밑 중심. 프레임 왼쪽 위가 (0,0)이고 x=12, y=23이 두 발이 닿는 점. 사망 프레임도 같은 앵커를 쓴다(몸이 앵커 왼쪽으로 눕는다).",
+  "layoutNote": "행 0 = 대기·걷기(0-5) + 예비(6-7), 행 1 = 공격(8-10)·피격(11)·사망(12-15).",
+  "frames": [
+    {
+      "name": "idle_0",
+      "index": 0,
+      "row": 0,
+      "col": 0
+    },
+    {
+      "name": "idle_1",
+      "index": 1,
+      "row": 0,
+      "col": 1
+    },
+    {
+      "name": "walk_0",
+      "index": 2,
+      "row": 0,
+      "col": 2
+    },
+    {
+      "name": "walk_1",
+      "index": 3,
+      "row": 0,
+      "col": 3
+    },
+    {
+      "name": "walk_2",
+      "index": 4,
+      "row": 0,
+      "col": 4
+    },
+    {
+      "name": "walk_3",
+      "index": 5,
+      "row": 0,
+      "col": 5
+    },
+    {
+      "name": "idle_0b",
+      "index": 6,
+      "row": 0,
+      "col": 6
+    },
+    {
+      "name": "idle_1b",
+      "index": 7,
+      "row": 0,
+      "col": 7
+    },
+    {
+      "name": "attack_0",
+      "index": 8,
+      "row": 1,
+      "col": 0
+    },
+    {
+      "name": "attack_1",
+      "index": 9,
+      "row": 1,
+      "col": 1
+    },
+    {
+      "name": "attack_2",
+      "index": 10,
+      "row": 1,
+      "col": 2
+    },
+    {
+      "name": "hurt_0",
+      "index": 11,
+      "row": 1,
+      "col": 3
+    },
+    {
+      "name": "death_0",
+      "index": 12,
+      "row": 1,
+      "col": 4
+    },
+    {
+      "name": "death_1",
+      "index": 13,
+      "row": 1,
+      "col": 5
+    },
+    {
+      "name": "death_2",
+      "index": 14,
+      "row": 1,
+      "col": 6
+    },
+    {
+      "name": "death_3",
+      "index": 15,
+      "row": 1,
+      "col": 7
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        8,
+        9,
+        10
+      ],
+      "fps": 12,
+      "loop": false,
+      "note": "기본 공격 1회마다 한 번. 길이는 그 무기의 쿨다운과 같다."
+    },
+    "hurt": {
+      "frames": [
+        11
+      ],
+      "fps": 8,
+      "loop": false,
+      "hold": 0.13,
+      "note": "맞은 순간 0.13초만 1프레임. 무적 시간과는 무관."
+    },
+    "death": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "fps": 6.7,
+      "loop": false,
+      "seconds": 0.6,
+      "note": "사망 시 한 번. 끝나면 결과 화면이 뜬다."
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "player-arc-bat",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 1,
+  "rows": 1,
+  "anchor": {
+    "x": 11,
+    "y": 20
+  },
+  "frames": [
+    {
+      "name": "f0",
+      "index": 0
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "death": {
+      "frames": [
+        0
+      ],
+      "fps": 8,
+      "loop": false,
+      "seconds": 0.35
+    }
+  }
+}

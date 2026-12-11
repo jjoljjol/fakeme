@@ -3,7 +3,7 @@
 > 편의점 봉투를 든 평범한 쭈구리가, 차원 렌즈를 켜자 도시를 가르는 성광의 차원검이 되었다.
 
 현실 도시 위에 겹친 **평행세계**를 스마트폰 카메라 **차원 렌즈(DIMENSION LENS)** 로 읽어내는 현실 연동 RPG.
-빌드 없는 정적 웹 프로토타입 (HTML / CSS / ES Modules) · v0.1.0
+정적 웹게임 (HTML / CSS / ES Modules + esbuild 번들) · v0.1.1
 
 **라이브:** https://jjoljjol.github.io/fakeme/
 
@@ -12,19 +12,25 @@
 정적 서버에서만 동작합니다(`file://` 불가 · 카메라 권한은 HTTPS 또는 localhost 필요).
 
 ```bash
+npm install          # esbuild (devDependency)
+npm run build        # src/main.js → dist/bundle.js (minify + sourcemap)
 python3 -m http.server 8000
 # http://localhost:8000/
 ```
 
-GitHub Pages(`main` / root)에 그대로 올라가며 빌드·번들러·npm은 필요 없습니다.
+`dist/bundle.js`는 커밋 대상입니다 — GitHub Pages(`main` / root, legacy)가 그대로 서빙합니다.
+번들을 고칠 때는 소스(`src/` · 루트 `*.js`)를 고치고 `npm run build`로 다시 만듭니다.
+로컬 디버깅용 비압축 빌드는 `npm run build:dev`.
 
 ## 구성
 
 | 파일 | 역할 |
 |---|---|
+| `src/main.js` | 번들 진입점 (esbuild) |
+| `dist/bundle.js` | 빌드 산출물 — `index.html`이 로드하는 실제 스크립트 |
 | `index.html` | 부트(카메라 게이트) · 무기 선택 · 전투 HUD · 차원 렌즈 · 모달 |
 | `styles.css` | 도트 UI (픽셀 프레임, 세그먼트 바, 스캔라인) |
-| `data.js` | 밸런스 · 무기 · 스킬 · 몬스터 · 아이템 · 코드 픽셀 스프라이트 |
+| `src/data/` | 밸런스 · 무기 · 스킬 · 몬스터 · 아이템 · 코드 픽셀 스프라이트 (`config`·`weapons`·`skills`·`enemies`·`sprites`) |
 | `adapters.js` | MockAdapter · SecretSpotAdapter · RealtimeScouterAdapter |
 | `game.js` | 전투 루프(고정 스텝 1/60) · 렌더러 · HUD · 입력 · 상태 머신 |
 | `scouter.js` | 센서 추상화(카메라/시뮬/안경) · 차원 렌즈 HUD · AR 오버레이 |

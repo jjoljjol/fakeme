@@ -1,0 +1,192 @@
+{
+  "name": "cosmetic-head",
+  "source": "docs/character-designs/ (muse player-cosmetics-proof)",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 16,
+  "rows": 1,
+  "anchor": {
+    "x": 12,
+    "y": 23
+  },
+  "anchorNote": "몸 시트와 같은 앵커. 그 프레임의 머리 좌표 위에 얹었다.",
+  "rowOrder": [
+    "red_beanie"
+  ],
+  "layoutNote": "0-7 대기·걷기, 8-10 공격, 11 피격, 12-15 사망.",
+  "items": {
+    "red_beanie": {
+      "slot": "head",
+      "name": {
+        "ko": "빨간 비니",
+        "en": "RED BEANIE"
+      },
+      "desc": {
+        "ko": "머리에 쓰는 빨간 니트 비니. 겉모습만 바뀝니다.",
+        "en": "A red knit beanie. Looks only."
+      }
+    }
+  },
+  "frames": [
+    {
+      "name": "red_beanie_0",
+      "index": 0,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "name": "red_beanie_1",
+      "index": 1,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "name": "red_beanie_2",
+      "index": 2,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "name": "red_beanie_3",
+      "index": 3,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "name": "red_beanie_4",
+      "index": 4,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 4
+    },
+    {
+      "name": "red_beanie_5",
+      "index": 5,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 5
+    },
+    {
+      "name": "red_beanie_6",
+      "index": 6,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 6
+    },
+    {
+      "name": "red_beanie_7",
+      "index": 7,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 7
+    },
+    {
+      "name": "red_beanie_8",
+      "index": 8,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 8
+    },
+    {
+      "name": "red_beanie_9",
+      "index": 9,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 9
+    },
+    {
+      "name": "red_beanie_10",
+      "index": 10,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 10
+    },
+    {
+      "name": "red_beanie_11",
+      "index": 11,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 11
+    },
+    {
+      "name": "red_beanie_12",
+      "index": 12,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 12
+    },
+    {
+      "name": "red_beanie_13",
+      "index": 13,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 13
+    },
+    {
+      "name": "red_beanie_14",
+      "index": 14,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 14
+    },
+    {
+      "name": "red_beanie_15",
+      "index": 15,
+      "item": "red_beanie",
+      "row": 0,
+      "col": 15
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        8,
+        9,
+        10
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        11
+      ],
+      "fps": 8,
+      "loop": false,
+      "hold": 0.13
+    },
+    "death": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "fps": 6.7,
+      "loop": false,
+      "seconds": 0.6
+    }
+  }
+}
