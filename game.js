@@ -847,7 +847,7 @@ class Game {
 
   _buildProps() {
     const rng = mulberry32(20261210);
-    const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'sign', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
+    const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
     this.props = [];
     /* 흩뿌리기 대신 격자 — 무작위로 놓으면 칸이 비어 깊이 창 안에
        휑한 지면이 생긴다. 96유닛 칸을 거의 다 채우고 칸 안에서만 흔든다. */
@@ -862,7 +862,7 @@ class Game {
         const y = gy + STEP * (0.18 + rng() * 0.64);
         /* 화면 밖으로 나가는 반폭 — 가장자리에 반잘린 소품을 남기지 않는다 */
         const pad = kind === 'puddle' ? r : kind === 'roadline' ? 34
-          : kind === 'tree' ? 22 : kind === 'crate' ? 18 : kind === 'sign' ? 16
+          : kind === 'tree' ? 22 : kind === 'crate' ? 18
             : kind === 'manhole' ? 12 : kind === 'crack' ? r * 0.6 : 10;
         this.props.push({
           kind, x, y, r, pad,
@@ -1917,17 +1917,6 @@ class Game {
         /* 빛은 좌상단 — 전등 오른쪽 면을 살짝 어둡게 */
         ctx.fillStyle = 'rgba(27,35,48,0.22)';
         ctx.fillRect(Math.round(1 * s), Math.round(-46 * s), Math.max(1, Math.round(2 * s)), Math.round(46 * s));
-        ctx.restore();
-      } else if (pr.kind === 'sign') {
-        ctx.fillStyle = 'rgba(27,35,48,0.16)';
-        ctx.beginPath(); ctx.ellipse(shx, shy, 12 * s, 3 * s, 0, 0, TAU); ctx.fill();
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(1, ST);
-        ctx.fillStyle = pr.hue > 0.66 ? 'rgba(244,114,182,0.9)' : pr.hue > 0.33 ? 'rgba(45,212,191,0.9)' : 'rgba(253,224,71,0.9)';
-        ctx.fillRect(Math.round(-14 * s), Math.round(-22 * s), Math.round(28 * s), Math.max(2, Math.round(8 * s)));
-        ctx.fillStyle = 'rgba(27,35,48,0.25)';
-        ctx.fillRect(Math.round(4 * s), Math.round(-22 * s), Math.round(10 * s), Math.max(2, Math.round(8 * s)));
         ctx.restore();
       } else if (pr.kind === 'roadline') {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
