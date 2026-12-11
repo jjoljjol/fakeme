@@ -276,7 +276,7 @@ class Game {
       'btnLensScan', 'btnLensClose', 'lensTransportLine',
       'modalLayer', 'pauseModal', 'btnResume', 'btnPauseScouter', 'btnHelp', 'btnQuit',
       'replaceModal', 'replaceList', 'replaceNew', 'btnReplaceDiscard',
-      'resultModal', 'resultTitle', 'resultStats', 'btnRestart', 'btnChangeWeapon',
+      'resultModal', 'resultTitle', 'resultStats', 'btnRestart', 'btnToStart',
       'helpModal', 'btnHelpClose', 'loadingScreen',
       'playerName', 'btnStartRun', 'startHint', 'hudName',
     ];
@@ -324,8 +324,8 @@ class Game {
       this._hideModals();
       this.startRun(this.player ? this.player.weaponId : 'neon_cutter');
     });
-    d.btnChangeWeapon.addEventListener('click', () => {
-      /* 판을 끝낸 뒤에만 시작 화면으로 돌아간다 — 게임 중 클래스 교체는 없다 */
+    /* 판을 끝내고 시작 화면으로 — 클래스를 바꾸는 유일한 길 */
+    d.btnToStart.addEventListener('click', () => {
       this._hideModals();
       this._stopRun();
       this._showScreen('weapon');
