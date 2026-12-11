@@ -48,6 +48,7 @@ export const skillMethods = {
     }
   },
   _castSkill(def, slot) {
+    if (this.sound) this.sound.skillCast();
     const p = this.player;
     const power = 1 + slot.profLevel * PROGRESSION.skillProf.powerPerLevel;
     const angle = this._aimAngle();

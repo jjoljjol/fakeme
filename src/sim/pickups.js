@@ -67,6 +67,7 @@ export const pickupMethods = {
     this.pickups = this.pickups.filter((it) => !it.dead);
   },
   _collectPickup(item) {
+    if (this.sound) this.sound.pickup();
     const p = this.player;
     if (item.kind === 'hp') {
       p.hp = Math.min(p.maxHp, p.hp + 25);
@@ -111,6 +112,7 @@ export const pickupMethods = {
     const bonus = `피해 +${Math.round(w.perLevel.damage * 100)}% · 쿨타임 ${Math.round(w.perLevel.cooldown * 100)}%`;
     this._banner(`LV.${p.level} — 기본 공격 강화`, milestone ? `${bonus} · ${milestone.label.ko}` : bonus, 1800);
     this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 12, r1: 110, t: 0, dur: 0.45, color: '#d97706' });
+    if (this.sound) this.sound.levelUp();
     this._buildSkillSlots();
   },
   _grantSkillbook(forcedId = null) {
