@@ -34,6 +34,7 @@ import { createView, PERSPECTIVE } from './src/render/camera.js';
 import { CAMERA, createCam, stepCam } from './src/render/cameraRig.js';
 import { STREET } from './src/core/street.js';
 import { createPost, POST } from './src/render/post.js';
+import { playerMotion, enemyMotion, motionEnabled } from './src/render/motion.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -2132,7 +2133,7 @@ class Game {
       if (e.y < view.worldTop || e.y > view.worldBottom) continue;
       const s = view.scale(e.y);
       const x = view.px(e.x, e.y);
-      const y = view.py(e.y) + Math.sin(e.bob) * 2 * s;
+      const y = view.py(e.y);
       if (x < -80 || x > W + 80 || y < view.groundTop - 120 || y > H + 80) continue;
       const scale = (scaleMap[e.sprite] || 2) * s;
       const foot = y + (e.sprite === 'boss_warden' ? 46 : 22) * s;
@@ -2158,6 +2159,16 @@ class Game {
       }
       const flip = this.player.x < e.x;
       const footDy = foot - y;
+      /* 몹 정수 움직임: 그림자는 foot에 고정하고 몸만 민다. 보스는 더 느리게. */
+      const ePhase = ((e.bob || 0) / (Math.PI * 2)) % 1;
+      const em = enemyMotion({
+        t: this._animT, phase: ePhase, moving: true,
+        boss: !!e.boss || e.sprite === 'boss_warden', dead: !!e.dead,
+      });
+      const mx = Math.round(x + em.dx);
+      const mfoot = Math.round(foot + em.dy);
+      const my = y + em.dy;
+      const mfootDy = mfoot - my;
       /* 보스·몹은 시트로 그린다. 수치·판정·스폰은 그대로고 그림만 바뀐다.
          시트가 아직 없거나 실패하면 아래 정적 매트릭스로 자동 폴백. */
       const sheetCfg = MOB_SHEETS[e.sprite]
@@ -2165,29 +2176,29 @@ class Game {
       const frame = sheetCfg ? this._sheetFrame(e, sheetCfg.name) : -1;
       const sheetScale = sheetCfg ? sheetCfg.scale * s : 0;
       const sheetDrawn = frame >= 0
-        && this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, x, foot, sheetScale, { flip });
+        && this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, mx, mfoot, sheetScale, { flip });
       if (sheetDrawn) {
         if (e.hitFlash > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           /* 피격 프레임 위에 얹히므로 조금 낮춰 자세가 보이게 한다 */
           ctx.globalAlpha = Math.min(0.45, e.hitFlash * 4);
-          this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, x, foot, sheetScale, { flip });
+          this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, mx, mfoot, sheetScale, { flip });
           ctx.restore();
         }
       } else if (e.hitFlash > 0) {
-        this._drawSprite(ctx, e.sprite, x, y, scale, { flip }, ST, footDy);
+        this._drawSprite(ctx, e.sprite, mx, my, scale, { flip }, ST, mfootDy);
         ctx.save();
         ctx.globalAlpha = 0.55;
-        this._drawSprite(ctx, e.sprite, x, y, scale, { silhouette: true, flip }, ST, footDy);
+        this._drawSprite(ctx, e.sprite, mx, my, scale, { silhouette: true, flip }, ST, mfootDy);
         ctx.restore();
       } else {
-        this._drawSprite(ctx, e.sprite, x, y, scale, { flip }, ST, footDy);
+        this._drawSprite(ctx, e.sprite, mx, my, scale, { flip }, ST, mfootDy);
       }
       if ((e.elite || e.boss) && !e.dead) {
         const bw = e.r * 2 * s;
         /* 체력바는 머리 위 — 시트로 그렸으면 그림 높이에서 계산한다 */
-        const barY = sheetDrawn ? foot - 24 * sheetScale - 20 * s : y - (e.r + 18) * s;
+        const barY = sheetDrawn ? mfoot - 24 * sheetScale - 20 * s : my - (e.r + 18) * s;
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(x - bw / 2, barY, bw, 4);
         ctx.fillStyle = e.boss ? '#be123c' : '#ffb35c';
@@ -2278,7 +2289,9 @@ class Game {
     const p = this.player;
     const s = view.scale(p.y);
     const x = view.px(p.x, p.y);
-    const y = view.py(p.y) + Math.sin(p.bob) * 1.5 * s;
+    /* 발밑 기준점은 흔들지 않는다. 그림자는 이 점에 고정하고,
+       몸을 움직일 때는 그림자 위에서 몸만 정수 픽셀만큼 민다. */
+    const y = view.py(p.y);
     const footY = y + 26 * s;        // 그림자가 놓이는 바닥 점
     const anchorY = footY - 2 * s;   // 시트 앵커(두 발)가 놓이는 점
     return { p, s, x, y, footY, anchorY };
@@ -2315,6 +2328,19 @@ class Game {
     }
 
     const flip = Math.cos(p.facing) < -0.15;
+    /* 정수 픽셀 움직임. 그림자·발밑 점(anchorY)은 그대로 두고 몸만 민다.
+       dx·dy·tilt는 화면 픽셀 단위 정수다. 크기는 바꾸지 않는다. */
+    const mo = playerMotion({
+      t: this._animT, moving: !!p.moving, facing: p.facing,
+      atkT: p.atkT, atkDur: p.atkDur, hurtT: p.hurtT || 0, flip,
+    });
+    const mdx = mo.dx;
+    const mdy = mo.dy;
+    const mflip = flip;
+    /* 머리 외형도 몸과 같이 움직이게 같은 오프셋을 쓴다. */
+    const mx = Math.round(x + mdx);
+    const manchorY = Math.round(anchorY + mdy);
+    this._motion = { dx: mdx, dy: mdy, tilt: mo.tilt, flip: mflip };
     /* 시트 스위치가 켜졌고 시트가 준비됐으면 그걸 쓴다. 앵커(발밑)를 그림자 바로 위에 맞춘다.
        스위치가 꺼졌거나·준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
     const playerCfg = PLAYER_SHEETS[p.weaponId] || PLAYER_SHEET;
@@ -2323,18 +2349,23 @@ class Game {
     let frameIdx = 0;
     if (sheet && sheet.ready) {
       frameIdx = this._playerFrame(p, sheet.meta.animations);
-      drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, x, anchorY, 2 * s, { flip, stretch: ST });
+      if (mo.tilt) {
+        /* 기울임은 drawSheetFrame 안에서 줄마다 정수 픽셀로 민다. */
+        drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, mx, manchorY, 2 * s, { flip, stretch: ST, tilt: mo.tilt });
+      } else {
+        drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, mx, manchorY, 2 * s, { flip, stretch: ST });
+      }
     }
     if (!drew) {
       /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
-      this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
+      this._drawSprite(ctx, w.sprite, mx, y + mdy, 3 * s, { flip }, ST, footY - y);
     } else {
       /* 몸 다음에 머리 외형 → 무기. 모두 같은 앵커·같은 프레임이다. */
       const headId = p.cosmetics ? p.cosmetics.head : null;
       if (headId && COSMETIC_ROWS[headId] !== undefined) {
         this.sprites.drawSheetFrame(
           ctx, COSMETIC_SHEET.name, COSMETIC_ROWS[headId] * COSMETIC_SHEET.perRow + frameIdx,
-          x, anchorY, 2 * s, { flip, stretch: ST },
+          mx, manchorY, 2 * s, { flip, stretch: ST },
         );
       }
       /* 새 그림에는 무기가 이미 들어 있다. 옛 무기 층은 그리지 않는다. */
