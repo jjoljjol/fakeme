@@ -314,7 +314,7 @@ class Game {
       'bootError', 'previewNote', 'weaponGrid', 'btnWeaponBack',
       'gameCanvas', 'hud', 'hpFill', 'hpText', 'mpFill', 'mpText', 'xpFill',
       'lvText', 'timeText', 'killText', 'profFill', 'profText', 'profLabel', 'modeBadge2',
-      'skillSlots', 'btnScouter', 'btnPause', 'radarCanvas', 'hudRadar', 'toastLayer',
+      'skillSlots', 'btnScouter', 'btnPause', 'radarCanvas', 'hudRadar', 'toastLayer', 'inputHint',
       'btnStealth', 'stealthLabel', 'btnLensShare', 'lensShareLabel', 'btnSound',
       'bannerLayer', 'modeBadge', 'transportBadge', 'nearbyCount', 'riftHint',
       'scouterRoot', 'scouterVideo', 'scouterSim', 'scouterOverlay', 'scouterRadar',
@@ -382,6 +382,7 @@ class Game {
     });
 
     d.screenGame.addEventListener('pointerdown', (e) => {
+      this._grabFocus();
       const slot = e.target.closest('[data-skill-slot]');
       if (slot) this._toggleSkill(Number(slot.dataset.skillSlot));
     });
@@ -401,7 +402,10 @@ class Game {
   }
 
   _bindKeys() {
-    window.addEventListener('keydown', (e) => {
+    const seen = new WeakSet();
+    const onKey = (e) => {
+      if (seen.has(e)) return; seen.add(e);
+      this._hideInputHint();
       if (this.state.screen !== 'game') return;
       const k = e.key.toLowerCase();
       if (k >= '1' && k <= '5') this._toggleSkill(Number(k) - 1);
@@ -411,7 +415,31 @@ class Game {
         else if (this.dom.replaceModal.classList.contains('open')) { /* 교체는 강제 선택 */ }
         else this._togglePause();
       }
-    });
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey);
+  }
+
+  /* 화면(특히 iframe)을 누르면 게임에 키 포커스를 준다 */
+  _grabFocus() {
+    try { if (this.dom.gameCanvas) this.dom.gameCanvas.focus(); } catch { /* 무시 */ }
+    try { window.focus(); } catch { /* 무시 */ }
+  }
+
+  /* 시작 후 3초 안에 키 입력이 없으면 안내 문구를 띄운다. 첫 입력이 오면 사라진다. */
+  _armInputHint() {
+    const el = this.dom.inputHint;
+    if (!el) return;
+    el.hidden = true;
+    if (this._hintTimer) clearTimeout(this._hintTimer);
+    this._hintTimer = setTimeout(() => {
+      if (this.input && this.input.keySeen) return;
+      if (this.state.screen !== 'game') return;
+      el.hidden = false;
+    }, 3000);
+  }
+  _hideInputHint() {
+    if (this.dom.inputHint) this.dom.inputHint.hidden = true;
   }
 
   _setupScouter() {
@@ -673,6 +701,7 @@ class Game {
     if (this.dom.btnStartRun.disabled) return;
     this.playerName = input.value.trim();
     this._saveStartChoice();
+    this._grabFocus();
     this.startRun(this.startChoice.weaponId);
   }
 
@@ -827,6 +856,7 @@ class Game {
     this.spotTimer = 0;
     this._pollSecretSpots();
     this.input.reset();
+    this._armInputHint();
     this.shake = 0;
     this.camRig = null;   // 새 판은 플레이어에 딱 붙여 시작한다
 

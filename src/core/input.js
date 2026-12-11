@@ -13,18 +13,39 @@ export class Input {
     this.joy = { x: 0, y: 0, active: false };
     this.aim = null;
     this.pointerId = null;
+    this.keySeen = false; // 이동 키를 한 번이라도 눌렀는지 (안내 문구용)
     this._bind();
   }
 
   _bind() {
-    window.addEventListener('keydown', (e) => {
+    /* 키는 window와 document 둘 다에서 듣는다(iframe 등 포커스 차이 흡수).
+       같은 이벤트가 두 번 오면 두 번째는 무시한다. */
+    const seen = new WeakSet();
+    const norm = (key) => {
+      const k = key.toLowerCase();
+      return k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's'
+        : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k;
+    };
+    const onKeyDown = (e) => {
+      if (seen.has(e)) return; seen.add(e);
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-      this.keys.add(k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's' : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k);
-    });
-    window.addEventListener('keyup', (e) => {
-      const k = e.key.toLowerCase();
-      this.keys.delete(k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's' : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k);
+      this.keys.add(norm(e.key));
+      this.keySeen = true;
+    };
+    const onKeyUp = (e) => {
+      if (seen.has(e)) return; seen.add(e);
+      this.keys.delete(norm(e.key));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    document.addEventListener('keyup', onKeyUp);
+    /* 포커스를 잃으면 눌린 키를 지운다 — 돌아왔을 때 캐릭터가 계속 가지 않게. */
+    const onBlur = () => this.resetKeys();
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) onBlur();
     });
 
     const pad = this.el;
@@ -74,6 +95,11 @@ export class Input {
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
     return { x, y, len: Math.min(1, len) };
+  }
+
+  resetKeys() {
+    this.keys.clear();
+    this.joy = { x: 0, y: 0, active: false };
   }
 
   reset() {
