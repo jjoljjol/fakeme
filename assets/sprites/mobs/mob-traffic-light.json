@@ -2,7 +2,7 @@
   "name": "mob-traffic-light",
   "frameWidth": 24,
   "frameHeight": 24,
-  "columns": 5,
+  "columns": 7,
   "rows": 1,
   "anchor": {
     "x": 11,
@@ -22,12 +22,20 @@
       "index": 2
     },
     {
-      "name": "attack",
+      "name": "atk_1",
       "index": 3
     },
     {
-      "name": "hurt",
+      "name": "atk_2",
       "index": 4
+    },
+    {
+      "name": "atk_3",
+      "index": 5
+    },
+    {
+      "name": "hurt",
+      "index": 6
     }
   ],
   "animations": {
@@ -48,14 +56,16 @@
     },
     "attack": {
       "frames": [
-        3
+        3,
+        4,
+        5
       ],
-      "fps": 8,
+      "fps": 25,
       "loop": false
     },
     "hurt": {
       "frames": [
-        4
+        6
       ],
       "fps": 8,
       "loop": false
