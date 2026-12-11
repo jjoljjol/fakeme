@@ -14,16 +14,20 @@
 | 길 | 가로수 | media-generation-fakeme-mob-street-tree-*.webp | 초록 수관 + 퍼진 뿌리, 화난 줄기 얼굴 |
 | 유도 | 간판 | media-generation-fakeme-mob-signboard-*.webp | 노랑+분홍, "LURE" 영문 그대로 확정 |
 
-## 2. 클래스 초기 디자인 4종 (시작 무기 4종 = 4클래스)
+## 2. 플레이어 + 시작 무기 4종 (정정됨 2026-12-11 09:45 KST)
 
-| 클래스 (무기) | 테마 캐릭터 | 파일 |
+- **정정:** 시작 4종은 무기가 아니라 클래스가 아니다. `data.js`에도 클래스는 없고, 시작 시 무기 1개를 고르는 구조다. 그래서 "시작 무기 4종 = 4클래스"라는 등식은 틀렸다.
+- **플레이어는 한 사람이다.** 네 이미지는 같은 인물(짧은 검은 머리, 남색 재킷+흰 셔츠, 검은 바지, 흰 운동화)이 무기만 바꿔 든 모습이다. 무기 + 강조색으로만 구분한다.
+- **이전 버전(몬스터 테마)은 폐기.** 플레이어를 신호등 헬멧·건물 갑옷·가로수 머리·간판 가슴판으로 그린 건 몬스터화였다. 그 4개 파일은 `superseded/`로 옮겼다. 역할 몹(신호등·건물·가로수·간판)은 몹이라 몬스터로 그리는 게 맞고, 그대로 둔다.
+
+| 시작 무기 | 플레이어 모습 | 파일 |
 |---|---|---|
-| 네온 커터 | 가로수 | media-generation-fakeme-class-neon-cutter-tree-*.webp |
-| 시그널 보우 | 신호등 | media-generation-fakeme-class-signal-bow-traffi-*.webp |
-| 아크 배트 | 건물 | media-generation-fakeme-class-arc-bat-building-*.webp |
-| 펄스 너클 | 간판 | media-generation-fakeme-class-pulse-knuckle-sig-*.webp |
+| 네온 커터 | 빛나는 청록 아스트랄 블레이드, 넓은 호 베기 | media-generation-fakeme-player-neon-cutter-*.webp |
+| 시그널 보우 | 주황 별자리 활, 시위 당기는 자세, 등에 화살통 | media-generation-fakeme-player-signal-bow-*.webp |
+| 아크 배트 | 보라 번개 배트, 양손 휘두르기 | media-generation-fakeme-player-arc-bat-*.webp |
+| 펄스 너클 | 분홍 펄스 너클 양손, 격투 자세 | media-generation-fakeme-player-pulse-knuckle-*.webp |
 
-- 매핑: 주인님 승인 (08:52 KST). 시그널 보우×신호등은 "시그널" 공통, 아크 배트×건물은 무거움, 펄스 너클×간판은 빠름, 네온 커터×가로수는 길 뚫는 이미지.
+- 스프라이트 제작 시: 베이스 스프라이트 1개(위 인물) + 무기 레이어 4개로 통일한다. "클래스별 외형"이 아니라 "무기별"이다.
 
 ## 3. 가로수 수종 3종 (대한민국 주종 가로수)
 
