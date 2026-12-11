@@ -2,7 +2,7 @@
   "name": "player-pulse-knuckle",
   "frameWidth": 24,
   "frameHeight": 24,
-  "columns": 1,
+  "columns": 5,
   "rows": 1,
   "anchor": {
     "x": 11,
@@ -10,8 +10,24 @@
   },
   "frames": [
     {
-      "name": "f0",
+      "name": "idle",
       "index": 0
+    },
+    {
+      "name": "walk_a",
+      "index": 1
+    },
+    {
+      "name": "walk_b",
+      "index": 2
+    },
+    {
+      "name": "attack",
+      "index": 3
+    },
+    {
+      "name": "hurt",
+      "index": 4
     }
   ],
   "animations": {
@@ -21,6 +37,28 @@
       ],
       "fps": 1,
       "loop": true
+    },
+    "walk": {
+      "frames": [
+        1,
+        2
+      ],
+      "fps": 6.25,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        3
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        4
+      ],
+      "fps": 8,
+      "loop": false
     },
     "death": {
       "frames": [
