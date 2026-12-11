@@ -1551,9 +1551,9 @@ class Game {
   _drawSky(ctx, W, H, view) {
     const top = view.groundTop;
     const g = ctx.createLinearGradient(0, 0, 0, top + 2);
-    g.addColorStop(0, '#cfe0f7');
-    g.addColorStop(0.6, '#e6eef8');
-    g.addColorStop(1, '#f3ecdf');
+    g.addColorStop(0, '#aacee8'); /* 팔레트 #7db4dc 명도 변형 */
+    g.addColorStop(0.6, '#d2e5f3'); /* 팔레트 #7db4dc 명도 변형 */
+    g.addColorStop(1, '#d6cfbd');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, top + 2);
 
@@ -1596,8 +1596,8 @@ class Game {
     const unit = 78;
     const w = Math.ceil(W / unit) * unit + unit * 2;
     const specs = [
-      { par: 0.12, alpha: 0.5, color: '#b7c6da', lit: '#cfdae8', dark: '#91a1b6', minH: 40, maxH: 110, win: 0.55 },
-      { par: 0.3, alpha: 0.78, color: '#93a6bf', lit: '#b0c1d6', dark: '#6d7f96', minH: 66, maxH: 190, win: 0.85 },
+      { par: 0.12, alpha: 0.5, color: '#d6d8dc', lit: '#ffffff', dark: '#949aa4', minH: 40, maxH: 110, win: 0.55 },
+      { par: 0.3, alpha: 0.78, color: '#838b96', lit: '#a4aab2', dark: '#5a6473', minH: 66, maxH: 190, win: 0.85 },
     ];
     const layers = [];
     for (const sp of specs) {
@@ -1618,7 +1618,7 @@ class Game {
         cx.fillStyle = sp.color;
         cx.fillRect(Math.round(x), Math.round(y), Math.round(bw), Math.round(h));
         cx.globalAlpha = sp.alpha * sp.win;
-        cx.fillStyle = '#f8fafc';
+        cx.fillStyle = '#ffffff';
         const cols = Math.max(1, Math.floor(bw / 16));
         const rows = Math.max(1, Math.floor(h / 20));
         for (let c2 = 0; c2 < cols; c2++) {
@@ -1675,7 +1675,7 @@ class Game {
         ctx.fill();
         /* 보도 턱 — 앞면에 높이를 준다 (빛은 좌상단, 앞면은 그늘) */
         const curbH = Math.max(2, 12 * view.scale(wy + BLOCK));
-        ctx.fillStyle = '#b0a894';
+        ctx.fillStyle = '#aba595'; /* 팔레트 #c2bba9 명도 변형 */
         ctx.beginPath();
         ctx.moveTo(x4, y2); ctx.lineTo(x3, y2);
         ctx.lineTo(x3, y2 + curbH); ctx.lineTo(x4, y2 + curbH);
@@ -1710,7 +1710,7 @@ class Game {
       const bh = 14 + r() * 34;
       const bw = unit * (0.7 + r() * 0.5);
       const x = i * unit;
-      c.fillStyle = 'rgba(150,163,182,0.85)';
+      c.fillStyle = 'rgba(90,100,115,0.85)';
       c.fillRect(Math.round(x), Math.round(hgt - bh), Math.round(bw), Math.round(bh));
       c.fillStyle = 'rgba(255,255,255,0.3)';
       c.fillRect(Math.round(x), Math.round(hgt - bh), Math.round(bw), 2);
@@ -1787,11 +1787,11 @@ class Game {
         ctx.moveTo(xIn, yF); ctx.lineTo(xInB, yB);
         ctx.lineTo(xInB, yB - h * sB); ctx.lineTo(xIn, yF - hF);
         ctx.closePath();
-        ctx.fillStyle = side > 0 ? '#a9b6c9' : '#76839a';
+        ctx.fillStyle = side > 0 ? '#8c929d' : '#717a87'; /* 팔레트 #5a6473 명도 변형 */
         ctx.fill();
         /* 앞면 — 세로 띠 3개로 나눠 색을 달리한다(회색 판처럼 보이지 않게) */
         const bw = Math.max(1, xR - xL);
-        const tones = side > 0 ? ['#94a2b7', '#8a99ae', '#9dabbe'] : ['#8694a9', '#7e8da2', '#8d9bb0'];
+        const tones = side > 0 ? ['#7e8692', '#78808c', '#858c97'] : ['#717a87', '#6e7784', '#7e8692']; /* 팔레트 #5a6473 명도 변형 */
         const off = (h2 * 3) | 0;
         for (let b = 0; b < 3; b++) {
           ctx.fillStyle = tones[(b + off) % 3];
@@ -1802,7 +1802,7 @@ class Game {
         const uh = hF * (0.18 + hv * 0.26);
         const ux = Math.round(xL + (bw - uw) / 2);
         const uy = Math.round(yF - hF - uh);
-        ctx.fillStyle = side > 0 ? '#8d9bb0' : '#7b889d';
+        ctx.fillStyle = side > 0 ? '#858c97' : '#717a87'; /* 팔레트 #5a6473 명도 변형 */
         ctx.fillRect(ux, uy, Math.max(1, Math.round(uw)), Math.max(1, Math.round(uh)));
         ctx.fillStyle = 'rgba(255,255,255,0.40)';
         ctx.fillRect(ux, uy, Math.max(1, Math.round(uw)), 2);
@@ -1827,7 +1827,7 @@ class Game {
         if (yG - lowH < H + 40 && yG > top - 40) {
           const xLg = view.px(wx - halfW, yb + gap);
           const xRg = view.px(wx + halfW, yb + gap);
-          ctx.fillStyle = side > 0 ? '#8e9bb0' : '#7b889d';
+          ctx.fillStyle = side > 0 ? '#858c97' : '#717a87'; /* 팔레트 #5a6473 명도 변형 */
           ctx.fillRect(Math.round(xLg), Math.round(yG - lowH), Math.max(1, Math.round(xRg - xLg)), Math.max(1, Math.round(lowH)));
           ctx.fillStyle = 'rgba(255,255,255,0.35)';
           ctx.fillRect(Math.round(xLg), Math.round(yG - lowH), Math.max(1, Math.round(xRg - xLg)), 2);
@@ -1904,37 +1904,37 @@ class Game {
         ctx.scale(1, ST);
         if (pr.species === 'maple') {
           /* 단풍 — 뾰족한 잎이 모인 별 모양 수관, 붉은 갈색 */
-          ctx.fillStyle = '#5a3a26';
+          ctx.fillStyle = '#6b4a2a';
           ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
-          ctx.fillStyle = '#8a3a22';
+          ctx.fillStyle = '#865246'; /* 팔레트 #6b4a2a→#f472b6 변형 */
           leafDiamond(ctx, 0, -40 * s, 9 * s);
           leafDiamond(ctx, -9 * s, -35 * s, 6 * s);
           leafDiamond(ctx, 9 * s, -35 * s, 6 * s);
           leafDiamond(ctx, 0, -48 * s, 5 * s);
-          ctx.fillStyle = '#a04a2c';
+          ctx.fillStyle = '#9b585b'; /* 팔레트 #6b4a2a→#f472b6 변형 */
           leafDiamond(ctx, -2 * s, -42 * s, 4 * s);
           ctx.fillStyle = 'rgba(27,35,48,0.16)';
           leafDiamond(ctx, 7 * s, -36 * s, 5 * s);
         } else if (pr.species === 'plane') {
           /* 플라타너스 — 넓고 평평한 수관, 차분한 초록, 늘어진 씨앗 공 */
-          ctx.fillStyle = '#5f4a33';
+          ctx.fillStyle = '#6b4a2a';
           ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
-          ctx.fillStyle = '#35643f';
+          ctx.fillStyle = '#237633'; /* 팔레트 #2f9e44 명도 변형 */
           ctx.fillRect(Math.round(-14 * s), Math.round(-46 * s), Math.round(28 * s), Math.round(11 * s));
-          ctx.fillStyle = '#3f7449';
+          ctx.fillStyle = '#28863a'; /* 팔레트 #2f9e44 명도 변형 */
           ctx.fillRect(Math.round(-10 * s), Math.round(-50 * s), Math.round(20 * s), Math.round(5 * s));
-          ctx.fillStyle = '#6b5a3a';
+          ctx.fillStyle = '#6b4a2a';
           ctx.beginPath(); ctx.arc(Math.round(-11 * s), Math.round(-33 * s), Math.max(1, 2.2 * s), 0, TAU); ctx.fill();
           ctx.beginPath(); ctx.arc(Math.round(10 * s), Math.round(-34 * s), Math.max(1, 2.2 * s), 0, TAU); ctx.fill();
           ctx.fillStyle = 'rgba(27,35,48,0.18)';
           ctx.fillRect(Math.round(2 * s), Math.round(-46 * s), Math.round(10 * s), Math.round(11 * s));
         } else {
           /* 은행나무 — 둥근 수관, 노란 금빛 */
-          ctx.fillStyle = '#5c4526';
+          ctx.fillStyle = '#6b4a2a';
           ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
-          ctx.fillStyle = '#8a6f1e';
+          ctx.fillStyle = '#907031'; /* 팔레트 #6b4a2a→#fde047 변형 */
           ctx.beginPath(); ctx.ellipse(0, -40 * s, 13 * s, 11 * s, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = '#a3862a';
+          ctx.fillStyle = '#ad8e37'; /* 팔레트 #6b4a2a→#fde047 변형 */
           ctx.beginPath(); ctx.ellipse(-2 * s, -43 * s, 8 * s, 6 * s, 0, 0, TAU); ctx.fill();
           ctx.fillStyle = 'rgba(27,35,48,0.16)';
           ctx.beginPath(); ctx.ellipse(6 * s, -39 * s, 6 * s, 8 * s, 0, 0, TAU); ctx.fill();
@@ -2011,7 +2011,7 @@ class Game {
       const x = view.px(c.x, c.y);
       const y = view.py(c.y);
       const a = clamp(1 - c.t / c.dur, 0, 1) * 0.22;
-      ctx.fillStyle = `rgba(62,242,160,${a})`;
+      ctx.fillStyle = `rgba(47,158,68,${a})`;
       for (let i = 0; i < 5; i++) {
         const ang = c.t + (i / 5) * TAU;
         const px = x + Math.cos(ang) * c.r * 0.35 * s;
@@ -2403,8 +2403,8 @@ class Game {
     const top = view.groundTop;
     const h = H * 0.18;
     const g = ctx.createLinearGradient(0, top, 0, top + h);
-    g.addColorStop(0, `rgba(226,232,240,${0.85 * view.P.fog})`);
-    g.addColorStop(1, 'rgba(226,232,240,0)');
+    g.addColorStop(0, `rgba(214,207,189,${0.85 * view.P.fog})`);
+    g.addColorStop(1, 'rgba(214,207,189,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, top, W, h);
   }

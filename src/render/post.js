@@ -34,10 +34,10 @@ export const POST = {
   grade: true,
   gradeShadow: 0.55,     // 곱하기 세기
   gradeLight: 0,         // 더하기(청록) 세기 — 기본 꺼둠
-  shadowTop: '#f4f2fb',  // 지평선 근처 — 거의 변화 없음(먼 배경 유지)
-  shadowMid: '#9aa0c8',  // 중간
-  shadowBottom: '#3a4070', // 가까운 지면·가장자리 — 짙게
-  lightTint: '#3fd0d2',
+  shadowTop: '#ffffff',  // 지평선 근처 — 거의 변화 없음(먼 배경 유지)
+  shadowMid: '#b5b9c0', /* 팔레트 #5a6473 명도 변형 */  // 중간
+  shadowBottom: '#333c48', /* 팔레트 #3c4655 명도 변형 */ // 가까운 지면·가장자리 — 짙게
+  lightTint: '#7db4dc',
 
   /* 3) 비네트 — 가장자리 어둡게 (위 그라디언트의 바깥쪽이 같이 맡는다) */
   vignette: 0.34,
