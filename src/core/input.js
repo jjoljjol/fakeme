@@ -33,6 +33,9 @@ export class Input {
     this.el = el;
     this.keys = new Set();
     this.joy = { x: 0, y: 0, active: false };
+    /* 마우스 조준은 기본 꺼짐 — 나중에 옵션으로 되살릴 때 켠다.
+       aim 값은 계속 기록하지만 게임 로직은 aimEnabled가 켜진 때만 쓴다. */
+    this.aimEnabled = false;
     this.aim = null;
     this.pointerId = null;
     this.keySeen = false; // 이동 키를 한 번이라도 눌렀는지 (안내 문구용)

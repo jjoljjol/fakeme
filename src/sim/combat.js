@@ -82,14 +82,16 @@ export const combatMethods = {
   },
   _aimAngle() {
     const p = this.player;
-    if (this.input.aim) {
-      const a = Math.atan2(this.input.aim.y - this.viewH / 2, this.input.aim.x - this.viewW / 2);
-      return a;
+    /* 마우스 조준은 기본 꺼짐(input.aimEnabled=false)이라 마우스 위치를 쓰지 않는다.
+       나중에 옵션으로 되살릴 때만 아래 분기를 탄다. */
+    if (this.input.aimEnabled && this.input.aim) {
+      return Math.atan2(this.input.aim.y - this.viewH / 2, this.input.aim.x - this.viewW / 2);
     }
-    const target = this._nearestEnemy(700);
-    if (target) return Math.atan2(target.y - p.y, target.x - p.x);
+    /* 시선 = 이동 방향. 이동 중이면 그 방향을 시선으로 삼고(p.facing은 _step에서도
+       같은 값으로 갱신된다), 이동하지 않으면 마지막 시선(p.facing)을 유지한다.
+       명중 판정 자체는 바꾸지 않고, 각도만 시선 기준으로 돌려준다. */
     const v = this.input.vector();
-    if (v.len > 0.1) return Math.atan2(v.y, v.x);
+    if (v.len > 0.1) p.facing = Math.atan2(v.y, v.x);
     return p.facing;
   },
   _performBasicAttack(stats) {

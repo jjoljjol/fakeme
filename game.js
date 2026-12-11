@@ -1129,8 +1129,9 @@ class Game {
       p.x += v.x * speed * dt;
       p.y += v.y * speed * dt;
       p.bob += dt * 10;
-      /* 마우스 조준이 없으면 이동 방향을 바라봄 */
-      if (!this.input.aim) p.facing = Math.atan2(v.y, v.x);
+      /* 시선 = 이동 방향. 마우스 위치와 무관하게 항상 이동 방향을 바라본다.
+         이동하지 않으면 아래 else에서 p.facing을 그대로 둬 마지막 시선을 유지한다. */
+      p.facing = Math.atan2(v.y, v.x);
     } else {
       p.bob += dt * 2;
     }
@@ -2663,7 +2664,8 @@ game.init().catch((err) => {
   if (window.__ERRORS__) window.__ERRORS__.push('init: ' + (err && err.message || err));
 });
 
-/* 마우스 조준 (PC) */
+/* 마우스 위치 기록 (PC) — aimEnabled가 false라 게임 로직은 이 값을 쓰지 않는다.
+   나중에 마우스 조준 옵션을 되살리면 input.aimEnabled만 켜면 된다. */
 window.addEventListener('mousemove', (e) => {
   if (!game || game.state.screen !== 'game') return;
   const rect = game.dom.gameCanvas.getBoundingClientRect();
