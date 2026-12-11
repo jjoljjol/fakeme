@@ -35,6 +35,7 @@ import { CAMERA, createCam, stepCam } from './src/render/cameraRig.js';
 import { STREET } from './src/core/street.js';
 import { createPost, POST } from './src/render/post.js';
 import { playerMotion, enemyMotion, motionEnabled } from './src/render/motion.js';
+import { SoundBank } from './src/audio/sound.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -270,6 +271,7 @@ class Game {
     this.sensor = null;
     this.heading = new HeadingProvider();
     this.scouter = null;
+    this.sound = new SoundBank();
     this.paused = false;
     this.shake = 0;
     this.flash = 0;
@@ -313,7 +315,7 @@ class Game {
       'gameCanvas', 'hud', 'hpFill', 'hpText', 'mpFill', 'mpText', 'xpFill',
       'lvText', 'timeText', 'killText', 'profFill', 'profText', 'profLabel', 'modeBadge2',
       'skillSlots', 'btnScouter', 'btnPause', 'radarCanvas', 'hudRadar', 'toastLayer',
-      'btnStealth', 'stealthLabel', 'btnLensShare', 'lensShareLabel',
+      'btnStealth', 'stealthLabel', 'btnLensShare', 'lensShareLabel', 'btnSound',
       'bannerLayer', 'modeBadge', 'transportBadge', 'nearbyCount', 'riftHint',
       'scouterRoot', 'scouterVideo', 'scouterSim', 'scouterOverlay', 'scouterRadar',
       'lensMode', 'lensTransport', 'lensHeading', 'lensCount', 'lensMasked',
@@ -347,6 +349,8 @@ class Game {
       this._refreshStartState();
     });
     d.btnScouter.addEventListener('click', () => this.openScouter());
+    if (d.btnSound) d.btnSound.addEventListener('click', () => this._toggleSound());
+    this._syncSoundBtn();
     d.btnPause.addEventListener('click', () => this._togglePause());
     d.btnStealth.addEventListener('click', () => this._togglePresence(!this.state.sharePresence));
     d.btnResume.addEventListener('click', () => this._togglePause(false));
@@ -1466,6 +1470,20 @@ class Game {
       this.state.phase = 'running';
       this.state.pausedByScouter = false;
     }
+  }
+
+  /* ------------------------------------------------------------ 소리 */
+  _toggleSound() {
+    if (!this.sound) return;
+    this.sound.toggleMuted();
+    this._syncSoundBtn();
+  }
+  _syncSoundBtn() {
+    const btn = this.dom.btnSound;
+    if (!btn || !this.sound) return;
+    btn.dataset.on = this.sound.isMuted ? 'false' : 'true';
+    btn.textContent = this.sound.isMuted ? '♪̸' : '♪';
+    btn.setAttribute('aria-label', this.sound.isMuted ? '소리 켜기' : '소리 끄기');
   }
 
   /* ------------------------------------------------------ 프레즌스 옵트인 */
