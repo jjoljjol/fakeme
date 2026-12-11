@@ -51,6 +51,25 @@ const fmtTime = (s) => {
 };
 const $ = (sel, root = document) => root.querySelector(sel);
 
+/* 배경 가로수 수종 — 뮤즈 로스터의 나무 3종(tree-ginkgo / tree-maple / tree-plane).
+   좌표 해시로 고르므로 같은 자리는 언제나 같은 종이다. */
+const TREE_SPECIES = ['ginkgo', 'maple', 'plane'];
+const coordHash = (x, y) => {
+  let h = (Math.round(x) * 374761393 + Math.round(y) * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+/* 마름모 잎 덩어리 — 단풍 수관용 */
+const leafDiamond = (ctx, cx, cy, r) => {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r, cy);
+  ctx.closePath();
+  ctx.fill();
+};
+
 function mulberry32(seed) {
   return function () {
     seed |= 0;
@@ -691,12 +710,16 @@ class Game {
     const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'sign', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
     this.props = [];
     for (let i = 0; i < 640; i++) {
+      const x = (rng() - 0.5) * 2600;
+      const y = (rng() - 0.5) * 2600;
       this.props.push({
         kind: kinds[(rng() * kinds.length) | 0],
-        x: (rng() - 0.5) * 2600,
-        y: (rng() - 0.5) * 2600,
+        x, y,
         r: 8 + rng() * 40,
         hue: rng(),
+        /* 수종은 좌표에서 바로 뽑는다 — 같은 자리는 언제나 같은 나무다.
+           화면이 지나가도 종이 바뀌지 않고, 매 프레임 다시 계산하지도 않는다. */
+        species: TREE_SPECIES[Math.floor(coordHash(x, y) * TREE_SPECIES.length)],
       });
     }
     /* 벽 밖(건물 안)은 그리지 않는다 — 벽을 뚫고 보이던 나무·기둥 제거 */
@@ -1734,22 +1757,51 @@ class Game {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.fillRect(Math.round(x - 34 * s), Math.round(y), Math.round(68 * s), Math.max(1, Math.round(2 * s)));
       } else if (pr.kind === 'tree') {
-        /* 접지 그림자 */
+        /* 배경 가로수 3종 — 은행나무 / 단풍나무 / 플라타너스.
+           크기·충돌·그리기 순서는 예전 그대로고 모양·색만 다르다.
+           색은 어둡고 채도를 낮춰 뒤로 물러나 보이게 했다(몹 가로수와 구분). */
         ctx.fillStyle = 'rgba(27,35,48,0.22)';
         ctx.beginPath(); ctx.ellipse(shx + 4 * s, shy + 1 * s, 15 * s, 5 * s, 0, 0, TAU); ctx.fill();
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(1, ST);
-        ctx.fillStyle = '#6b4a2a';
-        ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
-        ctx.fillStyle = '#2f9e44';
-        ctx.fillRect(Math.round(-12 * s), Math.round(-46 * s), Math.round(24 * s), Math.round(12 * s));
-        ctx.fillStyle = '#40c057';
-        ctx.fillRect(Math.round(-8 * s), Math.round(-50 * s), Math.round(16 * s), Math.round(6 * s));
-        ctx.fillRect(Math.round(2 * s), Math.round(-44 * s), Math.round(10 * s), Math.round(6 * s));
-        /* 잎 오른쪽 면은 그늘 */
-        ctx.fillStyle = 'rgba(27,35,48,0.18)';
-        ctx.fillRect(Math.round(2 * s), Math.round(-46 * s), Math.round(10 * s), Math.round(12 * s));
+        if (pr.species === 'maple') {
+          /* 단풍 — 뾰족한 잎이 모인 별 모양 수관, 붉은 갈색 */
+          ctx.fillStyle = '#5a3a26';
+          ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
+          ctx.fillStyle = '#8a3a22';
+          leafDiamond(ctx, 0, -40 * s, 9 * s);
+          leafDiamond(ctx, -9 * s, -35 * s, 6 * s);
+          leafDiamond(ctx, 9 * s, -35 * s, 6 * s);
+          leafDiamond(ctx, 0, -48 * s, 5 * s);
+          ctx.fillStyle = '#a04a2c';
+          leafDiamond(ctx, -2 * s, -42 * s, 4 * s);
+          ctx.fillStyle = 'rgba(27,35,48,0.16)';
+          leafDiamond(ctx, 7 * s, -36 * s, 5 * s);
+        } else if (pr.species === 'plane') {
+          /* 플라타너스 — 넓고 평평한 수관, 차분한 초록, 늘어진 씨앗 공 */
+          ctx.fillStyle = '#5f4a33';
+          ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
+          ctx.fillStyle = '#35643f';
+          ctx.fillRect(Math.round(-14 * s), Math.round(-46 * s), Math.round(28 * s), Math.round(11 * s));
+          ctx.fillStyle = '#3f7449';
+          ctx.fillRect(Math.round(-10 * s), Math.round(-50 * s), Math.round(20 * s), Math.round(5 * s));
+          ctx.fillStyle = '#6b5a3a';
+          ctx.beginPath(); ctx.arc(Math.round(-11 * s), Math.round(-33 * s), Math.max(1, 2.2 * s), 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(Math.round(10 * s), Math.round(-34 * s), Math.max(1, 2.2 * s), 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(27,35,48,0.18)';
+          ctx.fillRect(Math.round(2 * s), Math.round(-46 * s), Math.round(10 * s), Math.round(11 * s));
+        } else {
+          /* 은행나무 — 둥근 수관, 노란 금빛 */
+          ctx.fillStyle = '#5c4526';
+          ctx.fillRect(Math.round(-3 * s), Math.round(-26 * s), Math.max(2, Math.round(6 * s)), Math.round(26 * s));
+          ctx.fillStyle = '#8a6f1e';
+          ctx.beginPath(); ctx.ellipse(0, -40 * s, 13 * s, 11 * s, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#a3862a';
+          ctx.beginPath(); ctx.ellipse(-2 * s, -43 * s, 8 * s, 6 * s, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(27,35,48,0.16)';
+          ctx.beginPath(); ctx.ellipse(6 * s, -39 * s, 6 * s, 8 * s, 0, 0, TAU); ctx.fill();
+        }
         ctx.restore();
       } else {
         ctx.fillStyle = 'rgba(27,35,48,0.18)';
@@ -1954,6 +2006,14 @@ class Game {
       /* 접지 음영 — 발이 바닥에 닿는 얇은 선 */
       ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
       ctx.fillRect(x - 7 * scale * 0.5, foot - 1, 14 * scale * 0.5, 2);
+      /* 몹 가로수는 배경 나무와 헷갈리지 않게 뒤에 어두운 후광을 깐다.
+         그림만 — 판정·크기·그리기 순서는 그대로다. */
+      if (e.sprite === 'mob_glitch' && !e.dead) {
+        ctx.fillStyle = 'rgba(10,16,24,0.12)';
+        ctx.beginPath(); ctx.ellipse(x, foot - 30 * s, 30 * s, 34 * s, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(10,16,24,0.16)';
+        ctx.beginPath(); ctx.ellipse(x, foot - 28 * s, 22 * s, 26 * s, 0, 0, TAU); ctx.fill();
+      }
       const flip = this.player.x < e.x;
       const footDy = foot - y;
       /* 보스·몹은 시트로 그린다. 수치·판정·스폰은 그대로고 그림만 바뀐다.
