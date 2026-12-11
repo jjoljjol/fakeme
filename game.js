@@ -1537,8 +1537,6 @@ class Game {
     this._drawEnemies(ctx, W, H, view, 'behind');
     this._drawPlayer(ctx, W, H, view);
     this._drawEnemies(ctx, W, H, view, 'front');
-    /* 발밑 링은 적을 뚫고 보이도록 맨 위에 그린다 (표시일 뿐, 판정과 무관) */
-    this._drawPlayerRing(ctx, W, H, view);
     this._drawProjectiles(ctx, W, H, view);
     this._drawEffects(ctx, W, H, view);
     this._drawTexts(ctx, W, H, view);
@@ -2316,15 +2314,10 @@ class Game {
 
 
 
-    /* 차원 오라 */
-    const aura = p.awakened ? 'rgba(255,204,85,0.16)' : 'rgba(8,145,178,0.12)';
-    ctx.fillStyle = aura;
-    ctx.beginPath(); ctx.arc(x, y, (34 + Math.sin(this.state.t * 3) * 2) * s, 0, TAU); ctx.fill();
-
+    /* 보호막 표식 — 원은 그리지 않는다. 머리 위에 작은 사각 표식만 둔다. */
     if (p.shield > 0) {
-      ctx.strokeStyle = 'rgba(8,145,178,0.7)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 32 * s, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(8,145,178,0.9)';
+      ctx.fillRect(Math.round(x - 2 * s), Math.round(y - 30 * s), Math.round(4 * s), Math.round(4 * s));
     }
 
     const flip = Math.cos(p.facing) < -0.15;
@@ -2405,29 +2398,6 @@ class Game {
     return a.frames[Math.floor(this._animT * a.fps) % a.frames.length];
   }
 
-  /* 발밑 청록 링 — 전투 중에 내 캐릭터를 빨리 찾기 위한 표시.
-     적에게 둘러싸여도 보이도록 적을 그린 뒤에 따로 그린다. */
-  _drawPlayerRing(ctx, W, H, view) {
-    if (!this.player) return;
-    /* 몸과 똑같은 발밑 점을 쓴다 (bob·앵커 보정 포함) — 한 프레임 차이 없음 */
-    const { s, x, anchorY } = this._playerFoot(view);
-    const ringPulse = 1 + Math.sin(this.state.t * 4) * 0.05;
-    const ringR = 17 * s * ringPulse;
-    ctx.save();
-    /* 지면 원의 세로/가로 비 — 지금 배율에서 실측 0.96 */
-    ctx.strokeStyle = 'rgba(45,212,191,0.34)';
-    ctx.lineWidth = Math.max(3, 6 * s);
-    ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 1.08, 0, 0, TAU);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(125,255,240,1)';
-    ctx.lineWidth = Math.max(2, 2.5 * s);
-    ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR, ringR * 0.96, 0, 0, TAU);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   /* 원경 안개 — 지평선 근처를 흐리게 */
   _drawFog(ctx, W, H, view) {
     const top = view.groundTop;
@@ -2444,7 +2414,7 @@ class Game {
     for (let i = 0; i < 30; i++) {
       const x = ((i * 137 + t * 16) % (W + 40)) - 20;
       const y = ((i * 211 + t * 28 + Math.sin(t + i) * 20) % (H + 40)) - 20;
-      ctx.fillStyle = i % 4 === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(180,83,9,0.18)';
+      ctx.fillStyle = 'rgba(180,83,9,0.06)';
       ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
     }
   }

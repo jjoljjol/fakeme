@@ -126,8 +126,11 @@ export function createPost() {
         }
         q.ctx.putImageData(img, 0, 0);
 
-        /* 한 번 더 흐린 사본을 겹쳐 넓게 퍼뜨린다 */
+        /* 한 번 더 흐린 사본을 겹쳐 넓게 퍼뜨린다.
+           버퍼를 먼저 비운다 — 지우지 않으면 투명한 픽셀 아래에
+           지난 프레임의 번짐이 남아 쌓여 빛줄기 자국이 커진다. */
         reset(q2.ctx);
+        q2.ctx.clearRect(0, 0, bw, bh);
         q2.ctx.filter = `blur(${POST.bloomRadius * 1.8}px)`;
         q2.ctx.drawImage(q.cv, 0, 0);
         reset(q2.ctx);
