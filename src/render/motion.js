@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 export const MOTION = {
   /* 플레이어 */
   idlePeriod: 1.6,      // 숨쉬기 주기(초) — 위로 2px만 (0..-2)
-  walkPeriod: 0.32,     // 걷기 흔들림 주기(초) — 좌우 1px + 위로 1px 튀기 (몽과 같게 ±1)
+  walkPeriod: 0.5,      // 걷기 주기(초) — 다라 프레임 4칸 한 바퀴와 같게. 좌우 흔들기 없음, 위로 1px만
   attackSec: 0.12,      // 공격 시간(초) — 몸째 앞으로 1px 내밀었다 복귀
   hurtSec: 0.1,         // 피격 떨림 시간(초) — 좌우 2px
   /* 몹 */
@@ -59,9 +59,10 @@ export function playerMotion({ t = 0, moving = false, facing = -Math.PI / 2, atk
   const fy = Math.sin(facing); // 앞으로 가는 방향의 y 성분(-1..1)
 
   if (moving) {
-    /* 걷기: 주기 0.32초. 좌우 1px 흔들기 + 위로 1px 튀기(0..-1). 몹과 같은 양. */
+    /* 걷기: 다리 프레임이 이미 움직이므로 좌우 흔들기(dx)는 없다(발 미끄러짐 방지).
+       위아래만 1px: 모음 프레임 구간에서 살짝 뜨고(0..-1), 반대 발 구간에서는
+       지면에 붙는다. 한 바퀴 0.5초 = walk 애니메이션 fps 8의 4프레임과 같게 둔다. */
     const ph = (t / MOTION.walkPeriod) * TAU;
-    dx += steps(Math.sin(ph), 1);
     dy += -Math.round(Math.abs(Math.sin(ph)) * 1); // 튀는 쪽은 위(-)만: 0..-1
   } else {
     /* 숨쉬기: 서 있을 때만. 주기 1.6초, 위(dy -2..0)로만 2px. */
