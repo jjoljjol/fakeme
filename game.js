@@ -73,13 +73,20 @@ const PLAYER_SHEET = {
 /* 무기 레이어 시트 — 1행 = 무기 1종, 6프레임(몸 시트와 같은 순서).
    몸 시트와 같은 앵커·같은 프레임으로 그리고, 손바닥 픽셀에 손잡이를 맞춰 두어
    걷기·대기 어느 프레임에서도 손에서 떨어지지 않는다. */
-const WEAPON_SHEET = { name: 'weapons', perRow: 6 };
+const WEAPON_SHEET = { name: 'weapons', perRow: 16 };
 const WEAPON_ROWS = { neon_cutter: 0, signal_bow: 1, arc_bat: 2, pulse_knuckle: 3 };
 
 /* 외형(코스메틱) 레이어 — 1행 = 부위별 아이템 1종, 몸 시트와 같은 6프레임.
    능력치와 무관한 그림만 바뀌다. 없으면 그리지 않는다. */
-const COSMETIC_SHEET = { name: 'cosmetic-head', perRow: 6 };
+const COSMETIC_SHEET = { name: 'cosmetic-head', perRow: 16 };
 const COSMETIC_ROWS = { red_beanie: 0 };
+
+/* 플레이어 동작 그림 — 시트 JSON의 animations와 같은 번호를 쓴다.
+   몸·무기·머리 외형 셋이 같은 번호로 같이 그려져서 손에서 떨어지지 않는다.
+   attack: 기본 공격 1회마다 한 번. 길이는 그 무기의 쿨다운과 같다(판정은 그대로).
+   hurt  : 맞은 순간 0.13초만 1프레임 — 무적 시간과는 무관한 그림일 뿐.
+   death : 사망 시 4프레임 한 번. 끝나면 결과 화면이 뜬다. */
+const PLAYER_ACTION = { hurtSec: 0.13, deathSec: 0.6 };
 
 /* 몹 시트 — 뮤즈 mob-* 4종. e.sprite(정적 매트릭스 이름)로 고른다.
    수치·판정·스폰은 그대로고 그림만 바뀌다. 배율은 정수(엘리트는 키운다). */
@@ -613,6 +620,8 @@ class Game {
       overclock: 0,
       facing: -Math.PI / 2,
       attackCd: 0.2,
+      /* 그림 타이머 — 판정과 무관 */
+      atkT: 0, atkDur: 0, hurtT: 0, deathT: -1,
       invuln: 0.6,
       bob: 0,
     };
@@ -713,6 +722,8 @@ class Game {
         this.hudAcc += dt;
         if (this.hudAcc > 0.1) { this.hudAcc = 0; this._updateHud(); }
       } else {
+        /* 사망 그림 4프레임은 phase가 'dead'가 된 뒤에 재생한다 */
+        if (this.state.phase === 'dead') this._updateDeathAnim(dt);
         this._render(dt);
       }
     }
@@ -856,6 +867,10 @@ class Game {
 
     /* 현실 좌표 매핑 */
     this._syncGeo();
+
+    /* 그림 타이머 — 판정과는 무관하다 */
+    if (p.atkT < p.atkDur) p.atkT = Math.min(p.atkDur, p.atkT + dt);
+    p.hurtT = Math.max(0, p.hurtT - dt);
 
     /* 상태 이상 타이머 */
     p.invuln = Math.max(0, p.invuln - dt);
@@ -1083,7 +1098,19 @@ class Game {
     this.state.phase = 'dead';
     this.state.pausedByScouter = false;
     if (this.scouterApi) this.scouterApi.stop();
-    this._showResult(false);
+    /* 사망 그림을 먼저 보여 주고, 다 재생되면 결과 화면을 띄운다 */
+    this.player.deathT = 0;
+    this._resultShown = false;
+  }
+
+  _updateDeathAnim(dt) {
+    const p = this.player;
+    if (!p || this._resultShown) return;
+    p.deathT = Math.min(PLAYER_ACTION.deathSec, p.deathT + dt);
+    if (p.deathT >= PLAYER_ACTION.deathSec) {
+      this._resultShown = true;
+      this._showResult(false);
+    }
   }
 
   _onVictory() {
@@ -2029,9 +2056,7 @@ class Game {
     let drew = false;
     let frameIdx = 0;
     if (sheet && sheet.ready) {
-      const anim = p.moving ? sheet.meta.animations.walk : sheet.meta.animations.idle;
-      const n = anim.frames.length;
-      frameIdx = anim.frames[Math.floor(this._animT * anim.fps) % n];
+      frameIdx = this._playerFrame(p, sheet.meta.animations);
       drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, frameIdx, x, anchorY, 2 * s, { flip, stretch: ST });
     }
     if (!drew) {
@@ -2066,6 +2091,27 @@ class Game {
       ctx.strokeStyle = 'rgba(255,77,109,0.6)';
       ctx.strokeRect(x - 18 * s, y - 26 * s, 36 * s, 52 * s);
     }
+  }
+
+  /* 지금 보여 줄 몸 프레임 번호 — 몸·무기·머리 외형이 모두 이 번호를 쓴다.
+     순서: 사망 > 피격 > 공격 > 걷기 > 대기.
+     공격은 시작하면 끝날 때까지 유지한다(이동해도 걷기로 덮지 않는다). */
+  _playerFrame(p, anims) {
+    if (!anims) return 0;
+    if (p.deathT >= 0 && anims.death) {
+      const a = anims.death;
+      const k = Math.min(0.999, p.deathT / (a.seconds || PLAYER_ACTION.deathSec));
+      return a.frames[Math.floor(k * a.frames.length)];
+    }
+    if (p.hurtT > 0 && anims.hurt) return anims.hurt.frames[0];
+    if (p.atkDur > 0 && p.atkT < p.atkDur && anims.attack) {
+      const a = anims.attack;
+      const k = p.atkT / p.atkDur;
+      return a.frames[Math.min(a.frames.length - 1, Math.floor(k * a.frames.length))];
+    }
+    const a = p.moving ? anims.walk : anims.idle;
+    if (!a) return 0;
+    return a.frames[Math.floor(this._animT * a.fps) % a.frames.length];
   }
 
   /* 발밑 청록 링 — 전투 중에 내 캐릭터를 빨리 찾기 위한 표시.

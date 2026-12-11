@@ -2,10 +2,11 @@
 """cosmetic-head 스프라이트 시트 생성기 — 머리 슬롯 외형 아이템.
 
 몸 시트(player-class) 위에 얹는 레이어다. 능력치에는 손대지 않는다.
-  · 1행 = 외형 1종, 6프레임(몸 시트와 같은 순서: idle 0-1, walk 2-5)
-  · 몸 셀과 같은 좌표계 — 머리(머리카락 x 7..14, y 2..6) 위에 얹도록 찍었다.
-    몸과 같은 앵커(12,23)로 같이 그리면 걷기·대기 어느 프레임에서도 머리에 붙는다.
-  · 칸 순서: assets/sprites/characters/cosmetic-head.png (144x24)
+  · 1행 = 외형 1종, 16칸(몸 시트와 같은 프레임 번호)
+      0-7 대기·걷기, 8-10 공격, 11 피격, 12-15 사망
+  · 몸 셀과 같은 좌표계 — 그 프레임의 머리 위에 얹도록 찍었다.
+    몸과 같은 앵커(12,23)로 같이 그리면 어느 프레임에서도 머리에 붙는다.
+  · 칸 순서: assets/sprites/characters/cosmetic-head.png (384x24)
 
   python3 _src/make-cosmetic-sheet.py
 필요: pip install pillow
@@ -15,7 +16,7 @@ import json
 import os
 
 W = H = 24
-COLS = 6
+COLS = 16
 
 PALETTE = {
     '.': None,
@@ -24,8 +25,26 @@ PALETTE = {
     'R': '#d9483b',     # 비니 밝은 빨강 (접은 단)
 }
 
-# 몸 시트에서 머리가 bob만큼 내려가는 프레임 — 모자도 같이 내려간다
-HEAD_DY = [0, 0, 0, 1, 0, 1]
+# 프레임 번호 → (머리 왼쪽 위 x, y, 눕는 프레임인가)
+#  좌표는 몸 시트 그 프레임의 머리 픽셀과 같다.
+FRAME_HEAD = [
+    (7, 2, False),    # 0 idle_0
+    (7, 2, False),    # 1 idle_1
+    (7, 2, False),    # 2 walk_0
+    (7, 3, False),    # 3 walk_1
+    (7, 2, False),    # 4 walk_2
+    (7, 3, False),    # 5 walk_3
+    (7, 2, False),    # 6 idle_0b
+    (7, 2, False),    # 7 idle_1b
+    (6, 2, False),    # 8 attack_0
+    (8, 2, False),    # 9 attack_1
+    (7, 2, False),    # 10 attack_2
+    (6, 2, False),    # 11 hurt_0
+    (5, 3, False),    # 12 death_0
+    (5, 8, False),    # 13 death_1
+    (3, 16, True),    # 14 death_2 — 누운 머리
+    (3, 19, True),    # 15 death_3 — 완전히 누움
+]
 
 
 def blank():
@@ -51,29 +70,45 @@ def outline(r):
     return out
 
 
-def red_beanie(dy):
+def red_beanie(x0, y0):
     """빨간 비니 — 둥근 머리 위에 얹고 아래는 접은 단."""
     r = blank()
-    y0 = 2 + dy
-    # 윗부분 (둥글게)
-    for x in range(8, 14):
+    for x in range(x0 + 1, x0 + 7):
         put(r, x, y0 - 1, 'r')
-    for x in range(7, 15):
+    for x in range(x0, x0 + 8):
         put(r, x, y0, 'r')
-    # 접은 단 (밝은 빨강)
-    for x in range(7, 15):
+    for x in range(x0, x0 + 8):
         put(r, x, y0 + 1, 'R')
-    for x in range(7, 15):
+    for x in range(x0, x0 + 8):
         put(r, x, y0 + 2, 'r')
-    # 세로 결 — 니트 느낌
-    for x in (9, 12):
+    for x in (x0 + 2, x0 + 5):
         put(r, x, y0, 'R')
     return outline(r)
 
 
+def red_beanie_flat(x0, y0):
+    """누운 자세의 비니 — 옆으로 눌린 모양."""
+    r = blank()
+    for x in range(x0, x0 + 8):
+        put(r, x, y0, 'r')
+    for x in range(x0 + 1, x0 + 7):
+        put(r, x, y0 + 1, 'R')
+    for x in range(x0 + 2, x0 + 6):
+        put(r, x, y0 + 2, 'r')
+    return outline(r)
+
+
 COSMETICS = [
-    ('red_beanie', red_beanie),
+    ('red_beanie', True),
 ]
+
+ANIMATIONS = {
+    'idle': {'frames': [0, 1], 'fps': 3, 'loop': True},
+    'walk': {'frames': [2, 3, 4, 5], 'fps': 8, 'loop': True},
+    'attack': {'frames': [8, 9, 10], 'fps': 12, 'loop': False},
+    'hurt': {'frames': [11], 'fps': 8, 'loop': False, 'hold': 0.13},
+    'death': {'frames': [12, 13, 14, 15], 'fps': 6.7, 'loop': False, 'seconds': 0.6},
+}
 
 
 def main():
@@ -83,9 +118,9 @@ def main():
 
     sheet = Image.new('RGBA', (W * COLS, H * len(COSMETICS)), (0, 0, 0, 0))
     px = sheet.load()
-    for row, (cid, fn) in enumerate(COSMETICS):
-        for col, dy in enumerate(HEAD_DY):
-            rows = fn(dy)
+    for row, (cid, _) in enumerate(COSMETICS):
+        for col, (x0, y0, lying) in enumerate(FRAME_HEAD):
+            rows = red_beanie_flat(x0, y0) if lying else red_beanie(x0, y0)
             assert len(rows) == H
             for y, line in enumerate(rows):
                 assert len(line) == W, (cid, col, y, len(line))
@@ -108,8 +143,9 @@ def main():
         'columns': COLS,
         'rows': len(COSMETICS),
         'anchor': {'x': 12, 'y': 23},
-        'anchorNote': '몸 시트와 같은 앵커. 머리 좌표(머리카락 x 7..14, y 2..6) 위에 얹었다.',
+        'anchorNote': '몸 시트와 같은 앵커. 그 프레임의 머리 좌표 위에 얹었다.',
         'rowOrder': [cid for cid, _ in COSMETICS],
+        'layoutNote': '0-7 대기·걷기, 8-10 공격, 11 피격, 12-15 사망.',
         'items': {
             'red_beanie': {
                 'slot': 'head',
@@ -121,19 +157,16 @@ def main():
             {'name': '%s_%d' % (cid, col), 'index': row * COLS + col, 'item': cid, 'row': row, 'col': col}
             for row, (cid, _) in enumerate(COSMETICS) for col in range(COLS)
         ],
-        'animations': {
-            'idle': {'frames': [0, 1], 'fps': 3},
-            'walk': {'frames': [2, 3, 4, 5], 'fps': 8},
-        },
+        'animations': ANIMATIONS,
     }
     with open(os.path.join(out_dir, 'cosmetic-head.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
         f.write('\n')
 
-    bg = Image.new('RGBA', (W * COLS, H), (26, 30, 48, 255))
+    bg = Image.new('RGBA', sheet.size, (26, 30, 48, 255))
     bg.alpha_composite(sheet)
-    bg.resize((W * COLS * 8, H * 8), Image.NEAREST).save('/tmp/cosmetic-preview.png')
-    print('saved', png)
+    bg.resize((sheet.width * 8, sheet.height * 8), Image.NEAREST).save('/tmp/cosmetic-preview.png')
+    print('saved', png, sheet.size)
 
 
 if __name__ == '__main__':

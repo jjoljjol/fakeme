@@ -93,6 +93,10 @@ export const combatMethods = {
   _performBasicAttack(stats) {
     const p = this.player;
     const w = WEAPONS[p.weaponId];
+    /* 그림만 — 공격 한 번에 3프레임. 길이는 이 무기의 쿨다운과 같다.
+       판정·쿨다운·피해는 손대지 않는다(stats는 읽기만 한다). */
+    p.atkDur = Math.max(0.12, stats.cooldown);
+    p.atkT = 0;
     const angle = this._aimAngle();
     p.facing = angle;
     let hits = 0;
@@ -213,6 +217,8 @@ export const combatMethods = {
     }
     p.hp -= dmg;
     p.invuln = CONFIG.player.invulnerabilitySec;
+    /* 그림만 — 피격 1프레임을 0.13초 보여 준다. 무적 시간(0.65초)과는 무관. */
+    p.hurtT = 0.13;
     if (fromX != null) {
       const a = Math.atan2(p.y - fromY, p.x - fromX);
       p.kvx = (p.kvx || 0) + Math.cos(a) * STREET.hitKnockback;
