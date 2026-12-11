@@ -693,6 +693,15 @@ button { font-family: inherit; }
 .skill-slot.off { filter: grayscale(0.75) brightness(0.7); }
 .skill-slot.nomp:not(.empty) { box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px #e2b8c4; }
 
+.input-hint {
+  position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%);
+  padding: 6px 12px; font: 700 11px var(--mono); letter-spacing: 0.04em;
+  color: #ffffff; background: var(--ink); border: 2px solid var(--lo);
+  box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo);
+  pointer-events: none; white-space: nowrap; z-index: 30;
+}
+.input-hint[hidden] { display: none; }
+
 .pc-hint {
   margin-top: 6px;
   text-align: center;

@@ -57,6 +57,9 @@ export class SoundBank {
     window.addEventListener('pointerdown', onInput, opts);
     window.addEventListener('keydown', onInput, opts);
     window.addEventListener('click', onInput, opts);
+    document.addEventListener('pointerdown', onInput, opts);
+    document.addEventListener('keydown', onInput, opts);
+    document.addEventListener('click', onInput, opts);
     this._listeners = [
       ['pointerdown', onInput], ['keydown', onInput], ['click', onInput],
     ];
