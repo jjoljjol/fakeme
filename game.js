@@ -22,7 +22,7 @@ import {
 import {
   ScouterView, SimulatedSensorSource, SensorRegistry, HeadingProvider,
 } from './scouter.js';
-import { Input } from './src/core/input.js';
+import { Input, normalizeKey } from './src/core/input.js';
 import { fxMethods } from './src/render/fx.js';
 import { hudMethods } from './src/render/hud.js';
 import { spawnMethods } from './src/sim/spawn.js';
@@ -340,7 +340,7 @@ class Game {
     d.btnStartRun.addEventListener('click', () => this._startFromStartScreen());
     d.playerName.addEventListener('input', () => this._refreshStartState());
     d.playerName.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); this._startFromStartScreen(); }
+      if (normalizeKey(e) === 'enter') { e.preventDefault(); this._startFromStartScreen(); }
     });
     d.playerName.addEventListener('blur', () => {
       /* 비워 두고 나가면 무작위 이름을 채워 준다 */
@@ -407,7 +407,7 @@ class Game {
       if (seen.has(e)) return; seen.add(e);
       this._hideInputHint();
       if (this.state.screen !== 'game') return;
-      const k = e.key.toLowerCase();
+      const k = normalizeKey(e);
       if (k >= '1' && k <= '5') this._toggleSkill(Number(k) - 1);
       if (k === 'q') { if (this.scouter.open) this.closeScouter(); else this.openScouter(); }
       if (k === 'escape') {

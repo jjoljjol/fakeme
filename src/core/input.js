@@ -6,6 +6,28 @@
  *  · 이동 벡터만 만든다. 게임 규칙은 알지 못한다(의존성 없음).
  * ========================================================================= */
 
+/* 물리 키(e.code) → 게임 키 이름. 한글 자판(IME)에서는 e.key가 'ㅁ'·'ㅂ'처럼 오지만
+   e.code는 'KeyA'·'KeyQ'로 그대로 온다. 그래서 판정은 code를 먼저 본다. */
+const CODE_KEYS = {
+  KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
+  ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd',
+  Space: ' ',
+  Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5',
+  Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad4: '4', Numpad5: '5',
+  KeyQ: 'q', Escape: 'escape', Enter: 'enter', NumpadEnter: 'enter',
+};
+
+/* 이벤트 → 게임 키 이름. e.code가 매핑에 있으면 그것을 쓰고,
+   code가 없거나 매핑에 없는 경우(구형 브라우저·가상 키보드)만 e.key로 폴백한다. */
+export function normalizeKey(e) {
+  if (!e) return '';
+  const byCode = e.code ? CODE_KEYS[e.code] : undefined;
+  if (byCode !== undefined) return byCode;
+  const k = (e.key || '').toLowerCase();
+  return k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's'
+    : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k;
+}
+
 export class Input {
   constructor(el) {
     this.el = el;
@@ -21,21 +43,21 @@ export class Input {
     /* 키는 window와 document 둘 다에서 듣는다(iframe 등 포커스 차이 흡수).
        같은 이벤트가 두 번 오면 두 번째는 무시한다. */
     const seen = new WeakSet();
-    const norm = (key) => {
-      const k = key.toLowerCase();
-      return k === 'arrowup' ? 'w' : k === 'arrowdown' ? 's'
-        : k === 'arrowleft' ? 'a' : k === 'arrowright' ? 'd' : k;
-    };
     const onKeyDown = (e) => {
       if (seen.has(e)) return; seen.add(e);
-      const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-      this.keys.add(norm(e.key));
+      /* 스크롤·페이지 이동을 막아야 하는 키만 기본 동작을 막는다 (방향키·Space).
+         한글 자판의 문자 키(A 등)는 이름 입력칸 입력을 막지 않게 그대로 둔다. */
+      const code = e.code || '';
+      const nav = code
+        ? (code.startsWith('Arrow') || code === 'Space')
+        : ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes((e.key || '').toLowerCase());
+      if (nav) e.preventDefault();
+      this.keys.add(normalizeKey(e));
       this.keySeen = true;
     };
     const onKeyUp = (e) => {
       if (seen.has(e)) return; seen.add(e);
-      this.keys.delete(norm(e.key));
+      this.keys.delete(normalizeKey(e));
     };
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('keydown', onKeyDown);
