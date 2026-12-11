@@ -6,31 +6,31 @@
 export const ENEMY_TYPES = {
   glitch_slime: {
     id: 'glitch_slime', name: { ko: '글리치 슬라임', en: 'GLITCH SLIME' }, sprite: 'mob_glitch',
-    hp: 26, speed: 38, damage: 7, radius: 15, xp: 2, color: '#3ef2a0', shape: 'blob',
+    hp: 26, speed: 38, damage: 8.4, radius: 15, xp: 2, color: '#3ef2a0', shape: 'blob',
   },
   noise_drone: {
     id: 'noise_drone', name: { ko: '노이즈 드론', en: 'NOISE DRONE' }, sprite: 'mob_drone',
-    hp: 17, speed: 94, damage: 6, radius: 12, xp: 2, color: '#7a8bff', shape: 'flyer',
+    hp: 17, speed: 94, damage: 7.2, radius: 12, xp: 2, color: '#7a8bff', shape: 'flyer',
   },
   street_shadow: {
     id: 'street_shadow', name: { ko: '스트리트 섀도우', en: 'STREET SHADOW' }, sprite: 'mob_shadow',
-    hp: 48, speed: 52, damage: 10, radius: 17, xp: 3, color: '#2c3a58', shape: 'humanoid',
+    hp: 48, speed: 52, damage: 12, radius: 17, xp: 3, color: '#2c3a58', shape: 'humanoid',
   },
   signal_ghoul: {
     id: 'signal_ghoul', name: { ko: '시그널 구울', en: 'SIGNAL GHOUL' }, sprite: 'mob_ghoul',
-    hp: 82, speed: 64, damage: 13, radius: 19, xp: 5, color: '#64748b', shape: 'humanoid',
+    hp: 82, speed: 64, damage: 15.6, radius: 19, xp: 5, color: '#64748b', shape: 'humanoid',
   },
   null_wraith: {
     id: 'null_wraith', name: { ko: '널 레이스', en: 'NULL WRAITH' }, sprite: 'mob_wraith',
-    hp: 128, speed: 46, damage: 15, radius: 21, xp: 8, color: '#38bdf8', shape: 'ghost',
+    hp: 128, speed: 46, damage: 18, radius: 21, xp: 8, color: '#38bdf8', shape: 'ghost',
   },
   scrap_ogre: {
     id: 'scrap_ogre', name: { ko: '스크랩 오우거', en: 'SCRAP OGRE' }, sprite: 'mob_ogre',
-    hp: 640, speed: 36, damage: 22, radius: 30, xp: 30, color: '#d9a05b', shape: 'brute', elite: true,
+    hp: 640, speed: 36, damage: 26.4, radius: 30, xp: 30, color: '#d9a05b', shape: 'brute', elite: true,
   },
   abyss_warden: {
     id: 'abyss_warden', name: { ko: '심연의 파수꾼', en: 'THE ABYSS WARDEN' }, sprite: 'boss_warden',
-    hp: 5400, speed: 32, damage: 28, radius: 46, xp: 260, color: '#4b3a8f', shape: 'boss', boss: true,
+    hp: 5400, speed: 32, damage: 33.6, radius: 46, xp: 260, color: '#4b3a8f', shape: 'boss', boss: true,
   },
 };
 

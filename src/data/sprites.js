@@ -428,6 +428,40 @@ export class SpriteBank {
     return this._sheets.get(name) || null;
   }
 
+  /* 장착 색 교체 — 정본 프레임 캔버스를 복사해 해당 행의 불투명 픽셀만
+     팔레트 색으로 바꾼다. 장착이 바뀔 때만 부른다(호출 쪽이 캐시한다).
+     bands: [{row0,row1,color}] — row0..row1 행(포함). 새 색 금지 규칙은 호출 쪽이 지킨다.
+     원본 프레임은 건드리지 않는다. */
+  tintSheetFrames(name, bands) {
+    const sh = this._sheets.get(name);
+    if (!sh || !sh.ready || !sh.frames || !sh.frames.length) return null;
+    const out = [];
+    for (const src of sh.frames) {
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      const cx = c.getContext('2d');
+      cx.imageSmoothingEnabled = false;
+      cx.drawImage(src, 0, 0);
+      const img = cx.getImageData(0, 0, c.width, c.height);
+      const d = img.data;
+      const hexToRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+      for (const b of bands) {
+        const [r, g, bl] = hexToRgb(b.color);
+        for (let y = b.row0; y <= b.row1 && y < c.height; y++) {
+          if (y < 0) continue;
+          for (let x = 0; x < c.width; x++) {
+            const i = (y * c.width + x) * 4;
+            if (d[i + 3] === 0) continue;
+            d[i] = r; d[i + 1] = g; d[i + 2] = bl;
+          }
+        }
+      }
+      cx.putImageData(img, 0, 0);
+      out.push(c);
+    }
+    return out;
+  }
+
   /* 시트 프레임을 발밑 앵커가 (cx, cy)에 오도록 그린다.
      stretch는 세로 늘림(가짜 3D에서 돌아설 때 납작해 보이지 않게).
      tilt는 정수 단계(-2..2). 줄마다 정수 픽셀만큼 옆으로 밀어 기울인다.
