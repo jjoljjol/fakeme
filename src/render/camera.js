@@ -8,21 +8,33 @@
  *  · 판정에 쓰는 값(벽 x, 벽 튕김, 겹침, 넉백)은 src/core/street.js에 있다.
  * ========================================================================= */
 
+/* 1블록 = 배경 건물 구간(wallSeg 300) + 구간 사이(wallGap 70) = 370 월드 유닛.
+   배경 건물·가로수가 이 간격으로 반복되므로 이것을 한 블록으로 본다. */
+export const BLOCK = 370;
+/* 캐릭터 앞뒤로 화면에 담는 블록 수 */
+export const VIEW_BLOCKS = 2;
+
 export const PERSPECTIVE = {
   /* 지평선(지면이 시작하는 화면 높이 비율). 0.26 = 화면 위 26%만 하늘.
      디아블로처럼 위에서 내려다보는 각도라 지면이 화면 대부분을 차지한다. */
-  horizon: 0.31,
-  /* 카메라 중심(플레이어)이 놓이는 화면 높이 비율 — 화면 아래 1/3.
-     0.68이면 발밑이 하단 스킬 슬롯 위에 걸린다. */
+  /* 소실점 높이 비율. 앞뒤 2블록만 보이도록 자르면 소실점은 화면 위로
+     벗어난다(음수). 지면이 시작하는 선은 groundTop = py(camY - 2*BLOCK)이다. */
+  horizon: -2.40,
+  /* 카메라 중심(플레이어)이 놓이는 화면 높이 비율 — 화면 아래 1/3 */
   anchor: 0.66,
   /* 평행 투영일 때 월드 y 1유닛이 차지하는 세로 픽셀 (원근 보정의 기준값) */
   tilt: 0.6,
   /* 카메라에서 플레이어 평면까지의 거리(월드 유닛).
      높은 카메라 = 먼 평면 = 원근이 약해진다. 1600 → 2400 */
-  depthNear: 1800,
+  depthNear: 7400,
   /* 원근 강도. 1 = 완전 원근, 작을수록 평행에 가깝다.
      위에서 내려다보면 앞뒤가 눌려 원근이 약해진다. 0.8 → 0.62 */
-  persp: 0.7,
+  persp: 1.0,
+  /* 가로 배율 — 세로 배율(≈0.65px/유닛)과 같게 두어 지면 원이 원으로 보이게 한다.
+     이 값이 없으면 거리 폭 920이 화면 폭 760보다 커져 길벽이 화면 밖으로 나간다. */
+  xScale: 0.55,
+  /* 배경 소품 배율 — 창이 좁아진 만큼 가까운 배경으로 화면을 채운다 */
+  propScale: 1.15,
   /* 소실점 x 위치(화면 비율). 0.5 = 화면 중앙 */
   vanishX: 0.5,
   /* 깊이 배율 범위 */
@@ -87,20 +99,23 @@ export function createView(camX, camY, W, H, zoom = 1) {
     return Math.pow(D0 / d, p);
   };
   const py = (wy) => horizonY + (anchorY - horizonY) * kOf(wy) * z;
-  const px = (wx, wy) => vpx + (wx - camX) * kOf(wy) * z;
+  const px = (wx, wy) => vpx + (wx - camX) * kOf(wy) * z * P.xScale;
   const scale = (wy) => clamp(kOf(wy), P.scaleMin, P.scaleMax) * P.spriteScale * z;
+
+  /* 보이는 깊이 창 — 캐릭터 앞뒤 VIEW_BLOCKS 블록만 그린다.
+     이 밖은 안개로 덮는 게 아니라 아예 그리지 않는다. */
+  const farY = camY - VIEW_BLOCKS * BLOCK;
+  const nearY = camY + VIEW_BLOCKS * BLOCK;
+  const groundTop = py(farY);
   const depth = (wy) => clamp01((py(wy) - horizonY) / (H - horizonY));
 
-  /* 화면 아래 끝에 해당하는 월드 y (k = (H-horizon)/(anchor-horizon)) */
-  const kBottom = (H - horizonY) / (anchorY - horizonY);
-  const zBottom = D0 * Math.pow(kBottom, -1 / p);
-  const worldBottom = camY + (D0 - zBottom);
-
   return {
-    W, H, P, camX, camY, zoom: z, groundTop: horizonY, horizonY, anchorY, vpx,
+    W, H, P, camX, camY, zoom: z, groundTop, horizonY, anchorY, vpx,
     depth, scale, px, py,
-    worldTop: camY - 4000,
-    worldBottom,
+    /* 그리는 범위 = 깊이 창 */
+    farY, nearY,
+    worldTop: farY,
+    worldBottom: nearY,
     worldLeft: camX - W * 1.3,
     worldRight: camX + W * 1.3,
   };

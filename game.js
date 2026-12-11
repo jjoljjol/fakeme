@@ -1525,7 +1525,8 @@ class Game {
       this._buildSkyCache(W, top);
     }
     const vpx = view.vpx;
-    const vpy = view.horizonY;
+    /* 스카이라인 옆면은 거리 끝선(groundTop)으로 모은다 — 소실점은 화면 밖이다 */
+    const vpy = view.groundTop;
     for (const L of this._skyCache.layers) {
       const off = (((view.camX * L.par) % 78) + 78) % 78;
       ctx.drawImage(L.cv, -off, 0, L.w, top);
@@ -1613,7 +1614,7 @@ class Game {
 
     const nearY = view.worldBottom;
     const nearPy = view.py(nearY);
-    const farY = view.camY - 1600;
+    const farY = view.worldTop;
     const span = W * 1.3;
 
     /* 세로 격자 — 아래 끝에서 소실점으로 모이는 직선 */
@@ -1738,8 +1739,9 @@ class Game {
     const gap = P.wallGap;
     const h = P.wallHeight;
     const halfW = P.wallWidth / 2;
-    const yStart = Math.floor((view.camY - 1900) / (seg + gap)) * (seg + gap);
-    const yEnd = view.camY + 900;
+    /* 깊이 창 안의 구간만 — 앞뒤 2블록 */
+    const yStart = Math.floor((view.worldTop - seg) / (seg + gap)) * (seg + gap);
+    const yEnd = view.worldBottom;
     const out = [];
     for (const side of [-1, 1]) {
       const wx = side * (STREET.wallX + halfW);
@@ -1845,7 +1847,9 @@ class Game {
     const ST = view.P.stretch;
     const SH = view.P.shadow;
     {
-      const s = view.scale(pr.y);
+      /* 깊이 창 밖은 그리지 않는다 */
+      if (pr.y < view.worldTop || pr.y > view.worldBottom) return;
+      const s = view.scale(pr.y) * view.P.propScale;
       const x = view.px(pr.x, pr.y);
       const y = view.py(pr.y);
       if (x < -140 || x > W + 140 || y < top - 80 || y > H + 140) return;
@@ -1985,6 +1989,7 @@ class Game {
       const s = view.scale(g.y);
       const x = view.px(g.x, g.y);
       const y = view.py(g.y) + Math.sin(g.t * 4) * 3 * s;
+      if (g.y < view.worldTop || g.y > view.worldBottom) continue;
       if (x < -30 || x > W + 30 || y < view.groundTop - 30 || y > H + 30) continue;
       this.sprites.draw(ctx, 'item_shard', x, y, 2 * s);
     }
@@ -1995,6 +2000,7 @@ class Game {
       const s = view.scale(it.y);
       const x = view.px(it.x, it.y);
       const y = view.py(it.y) + Math.sin(it.t * 3 + it.bob) * 3 * s;
+      if (it.y < view.worldTop || it.y > view.worldBottom) continue;
       if (x < -40 || x > W + 40 || y < view.groundTop - 40 || y > H + 40) continue;
       if (it.big) {
         ctx.fillStyle = it.kind === 'awakening' ? 'rgba(255,204,85,0.16)' : 'rgba(8,145,178,0.18)';
@@ -2128,6 +2134,8 @@ class Game {
     for (const e of this.enemies) {
       if (layer === 'behind' && e.y > py0) continue;
       if (layer === 'front' && e.y <= py0) continue;
+      /* 깊이 창 밖은 그리지 않는다 — 창 밖 몹은 화면에 안 나온다 */
+      if (e.y < view.worldTop || e.y > view.worldBottom) continue;
       const s = view.scale(e.y);
       const x = view.px(e.x, e.y);
       const y = view.py(e.y) + Math.sin(e.bob) * 2 * s;
@@ -2386,16 +2394,16 @@ class Game {
     const ringPulse = 1 + Math.sin(this.state.t * 4) * 0.05;
     const ringR = 17 * s * ringPulse;
     ctx.save();
-    /* 카메라가 높아져 지면 원이 더 둥글게 보인다 — 세로 비율을 올렸다 */
+    /* 지면 원의 세로/가로 비 — 지금 배율에서 실측 0.96 */
     ctx.strokeStyle = 'rgba(45,212,191,0.34)';
     ctx.lineWidth = Math.max(3, 6 * s);
     ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 0.51, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 1.08, 0, 0, TAU);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(125,255,240,1)';
     ctx.lineWidth = Math.max(2, 2.5 * s);
     ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR, ringR * 0.42, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR, ringR * 0.96, 0, 0, TAU);
     ctx.stroke();
     ctx.restore();
   }
