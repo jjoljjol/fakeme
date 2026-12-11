@@ -64,7 +64,7 @@ function mulberry32(seed) {
    지금은 꺼짐: 플레이어는 예전 정적 그림(hero_cutter)으로 나온다.
    뮤즈가 사람형 클래스 그림을 주면 아래 세 줄만 바꾸면 된다. */
 const PLAYER_SHEET = {
-  enabled: false,
+  enabled: true,
   name: 'player-class',
   png: 'assets/sprites/characters/player-class.png',
   json: 'assets/sprites/characters/player-class.json',

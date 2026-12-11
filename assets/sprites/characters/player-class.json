@@ -1,0 +1,57 @@
+{
+  "name": "player-class",
+  "source": "docs/character-designs/ (muse player-neon-cutter)",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 8,
+  "rows": 1,
+  "anchor": {
+    "x": 12,
+    "y": 23
+  },
+  "anchorNote": "발밑 중심. 프레임 왼쪽 위가 (0,0)이고 x=12, y=23이 두 발이 닿는 점.",
+  "frames": [
+    {
+      "name": "idle_0",
+      "index": 0
+    },
+    {
+      "name": "idle_1",
+      "index": 1
+    },
+    {
+      "name": "walk_0",
+      "index": 2
+    },
+    {
+      "name": "walk_1",
+      "index": 3
+    },
+    {
+      "name": "walk_2",
+      "index": 4
+    },
+    {
+      "name": "walk_3",
+      "index": 5
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 3
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8
+    }
+  }
+}
