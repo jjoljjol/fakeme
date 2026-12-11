@@ -8,15 +8,18 @@
          프레임 메타로 갱신한 것 — 앵커는 기존 파일에서 읽어 그대로 둔다)
 
   프레임 순서 (플레이어 8프레임):
-    0 idle      — 정본 그대로
-    1 walk_a    — 아래 5행(행 19~23)만 오른쪽 1px
-    2 walk_b    — 아래 5행만 왼쪽 1px
-    3 walk_mid  — A(+1)와 B(-1)의 중간. 아래 5행 이동 없음(정본 다리)이라 A→mid→B가
-                  1px씩 이어진다. 재생은 [1,3,2,3] 왕복, 0.32초 주기(간격 0.08초)
+    0 idle      — 정본 그대로 (A: 다리 벌림)
+    1 walk_a    — B: 다리 모음. 왼쪽 다리(x<11)를 +1px, 오른쪽 다리(x>=11)를 -1px
+    2 walk_b    — C: 다리 좌우 반전. 다리 영역(행 13~23)만 좌우로 뒤집어 붙인다
+    3 walk_mid  — D: 반전 + 모음 (C에 모음을 적용)
+                  재생은 [3,1,2,1] — 벌림 → 모음 → 반대 발 → 모음, 0.5초 한 바퀴 (fps 8).
+                  다리 영역 = 행 13~23, 나누는 열 CROTCH=11. 무기 영역은 건드리지 않는다.
     4 atk_1     — 공격 준비. 클래스마다 무기·팔 블록을 뒤·위 1px만 당긴다
     5 atk_2     — 공격 타격. 무기·팔 블록을 앞으로 1px만 내민다
     6 atk_3     — 공격 복귀. 정본(idle)과 같음
     7 hurt      — 몸 전체를 1px 눌러 찌그러진 형태
+
+  몹·보스 걷기는 지금 그대로다 (아래 5행을 좌우로 미는 2프레임).
 
   몹·보스는 7프레임 그대로다 (0 idle, 1·2 walk, 3·4·5 atk, 6 hurt).
   walk_mid는 플레이어만 있고 재생 순서도 플레이어 JSON에만 들어 있다.
@@ -179,13 +182,14 @@ def frames_for(stem, im):
     hurt = hurt_frame(im)
     if stem in PLAYER_ATTACK:
         atk1, atk2, atk3 = player_attack_frames(im, stem)
-        # walk_mid: A(+1)와 B(-1)의 중간 — 아래 5행 오프셋 0, 나머지는 정본 그대로.
-        # A → mid → B → mid가 1px씩 이어져 지금보다 부드럽게 왕복한다.
+        # 플레이어 걷기 4프레임: 0=A 벌림(정본), 1=B 모음, 2=C 반전, 3=D 반전+모음.
+        # 다리 영역(행 13~23)만 건드린다. 재생 순서는 ANIMS_PLAYER.walk 참조.
+        mirror = walk_mirror(im)
         return [
             ("idle", idle),
-            ("walk_a", walk_a),
-            ("walk_b", walk_b),
-            ("walk_mid", walk_frame(im, 0)),
+            ("walk_a", walk_narrow(im)),
+            ("walk_b", mirror),
+            ("walk_mid", walk_narrow(mirror)),
             ("atk_1", atk1),
             ("atk_2", atk2),
             ("atk_3", atk3),
@@ -226,13 +230,49 @@ def hurt_frame(im):
     return out
 
 
+# 플레이어 걷기 다리 영역 — 행 13~23, 나누는 열 CROTCH=11 (왼쪽 x<11, 오른쪽 x>=11)
+LEG_TOP = 13
+CROTCH = 11
+
+
+def _move_region(im, x0, x1, y0, y1, dx, dy):
+    """영역의 불투명 픽셀만 (dx,dy)만큼 옮긴다. 나머지는 정본 그대로."""
+    out = im.copy()
+    moved = []
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            c = im.getpixel((x, y))
+            if c[3] == 0:
+                continue
+            moved.append((x, y, c))
+            out.putpixel((x, y), (0, 0, 0, 0))
+    for x, y, c in moved:
+        nx, ny = x + dx, y + dy
+        if 0 <= nx < W and 0 <= ny < H:
+            out.putpixel((nx, ny), c)
+    return out
+
+
+def walk_narrow(im):
+    """B/D — 왼쪽 다리 +1px, 오른쪽 다리 -1px (다리 영역 행 13~23만)."""
+    out = _move_region(im, 0, CROTCH, LEG_TOP, H, 1, 0)
+    return _move_region(out, CROTCH, W, LEG_TOP, H, -1, 0)
+
+
+def walk_mirror(im):
+    """C — 다리 영역만 좌우 반전해 붙인다. 위쪽 몸통은 그대로 둔다."""
+    out = im.copy()
+    out.paste(im.crop((0, LEG_TOP, W, H)).transpose(Image.FLIP_LEFT_RIGHT), (0, LEG_TOP))
+    return out
+
+
 # 애니메이션 메타 — game.js _playerFrame / _sheetFrame 이 읽는다.
-# 플레이어: idle fps 1. walk는 [A, mid, B, mid] 왕복 4칸을 0.32초에 재생 (fps 12.5).
+# 플레이어: idle fps 1. walk는 [3,1,2,1] (벌림 → 모음 → 반대 발 → 모음) 0.5초 한 바퀴 (fps 8).
 #   공격은 3프레임 합쳐 0.12초 (각 약 0.04초 → fps 25). hurt는 1프레임.
 # 몹·보스: 지금 메타 그대로 — walk 2프레임 0.32초 (fps 6.25), 공격은 같은 프레임을 셋이 쓴다.
 ANIMS_PLAYER = {
     "idle": {"frames": [0], "fps": 1, "loop": True},
-    "walk": {"frames": [1, 3, 2, 3], "fps": 12.5, "loop": True},
+    "walk": {"frames": [3, 1, 2, 1], "fps": 8, "loop": True},
     "attack": {"frames": [4, 5, 6], "fps": 25, "loop": False},
     "hurt": {"frames": [7], "fps": 8, "loop": False},
     "death": {"frames": [0], "fps": 8, "loop": False, "seconds": 0.35},
