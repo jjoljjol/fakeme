@@ -452,7 +452,9 @@ export class SpriteBank {
     if (flip) {
       ctx.translate(Math.round(cx), 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(img, Math.round(-(cx - left) - w), Math.round(top), w, h);
+      /* 좌우 반전: 앵커를 축으로 뒤집으므로 화면 폭은 그대로 [left, left+w]여야 한다.
+         예전에는 -w가 더 붙어서 한 캐릭터 폭(48px)만큼 옆으로 밀렸다. */
+      ctx.drawImage(img, -Math.round(cx - left), Math.round(top), w, h);
     } else {
       ctx.drawImage(img, Math.round(left), Math.round(top), w, h);
     }

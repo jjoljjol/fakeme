@@ -1979,26 +1979,35 @@ class Game {
     }
   }
 
-  _drawPlayer(ctx, W, H, view) {
+  /* 플레이어 발밑 기준점 — 몸·링·그림자가 모두 이 값만 쓴다.
+     예전에는 링만 bob(걸음 출렁임)과 앵커 보정을 빼먹어서
+     걸을 때 링이 발에서 떨어져 보였다. */
+  _playerFoot(view) {
     const p = this.player;
     const s = view.scale(p.y);
     const x = view.px(p.x, p.y);
     const y = view.py(p.y) + Math.sin(p.bob) * 1.5 * s;
+    const footY = y + 26 * s;        // 그림자가 놓이는 바닥 점
+    const anchorY = footY - 2 * s;   // 시트 앵커(두 발)가 놓이는 점
+    return { p, s, x, y, footY, anchorY };
+  }
+
+  _drawPlayer(ctx, W, H, view) {
+    const { p, s, x, y, footY, anchorY } = this._playerFoot(view);
     const w = WEAPONS[p.weaponId];
     const ST = view.P.stretch;
     const SH = view.P.shadow;
-    const footY = y + 26 * s;
 
-    /* 접지 그림자 — 빛은 좌상단, 그림자는 우하단 */
+    /* 접지 그림자 — 빛은 좌상단, 그림자는 우하단. 본은 항상 발밑(앵커)에 붙인다. */
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.beginPath();
-    ctx.ellipse(x + -view.P.light.x * SH.len * s, footY + -view.P.light.y * SH.len * s * 0.4, 22 * s, 6 * s, 0, 0, TAU);
+    ctx.ellipse(x + -view.P.light.x * SH.len * s, anchorY + -view.P.light.y * SH.len * s * 0.4, 22 * s, 6 * s, 0, 0, TAU);
     ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
-    ctx.beginPath(); ctx.ellipse(x + 2 * s, footY, 14 * s, 4 * s, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 2 * s, anchorY, 14 * s, 4 * s, 0, 0, TAU); ctx.fill();
     /* 접지 음영 — 발이 바닥에 닿는 얇은 선 */
     ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
-    ctx.fillRect(x - 8 * s, footY - 1, 16 * s, 2);
+    ctx.fillRect(x - 8 * s, anchorY - 1, 16 * s, 2);
 
 
 
@@ -2023,7 +2032,7 @@ class Game {
       const anim = p.moving ? sheet.meta.animations.walk : sheet.meta.animations.idle;
       const n = anim.frames.length;
       frameIdx = anim.frames[Math.floor(this._animT * anim.fps) % n];
-      drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, frameIdx, x, footY - 2 * s, 2 * s, { flip, stretch: ST });
+      drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, frameIdx, x, anchorY, 2 * s, { flip, stretch: ST });
     }
     if (!drew) {
       /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
@@ -2034,7 +2043,7 @@ class Game {
       if (headId && COSMETIC_ROWS[headId] !== undefined) {
         this.sprites.drawSheetFrame(
           ctx, COSMETIC_SHEET.name, COSMETIC_ROWS[headId] * COSMETIC_SHEET.perRow + frameIdx,
-          x, footY - 2 * s, 2 * s, { flip, stretch: ST },
+          x, anchorY, 2 * s, { flip, stretch: ST },
         );
       }
       /* 몸 다음에 무기. 같은 앵커·같은 프레임이라 손에 붙어 있다.
@@ -2042,7 +2051,7 @@ class Game {
       const row = WEAPON_ROWS[p.weaponId] ?? 0;
       this.sprites.drawSheetFrame(
         ctx, WEAPON_SHEET.name, row * WEAPON_SHEET.perRow + frameIdx,
-        x, footY - 2 * s, 2 * s, { flip, stretch: ST },
+        x, anchorY, 2 * s, { flip, stretch: ST },
       );
     }
 
@@ -2062,24 +2071,21 @@ class Game {
   /* 발밑 청록 링 — 전투 중에 내 캐릭터를 빨리 찾기 위한 표시.
      적에게 둘러싸여도 보이도록 적을 그린 뒤에 따로 그린다. */
   _drawPlayerRing(ctx, W, H, view) {
-    const p = this.player;
-    if (!p) return;
-    const s = view.scale(p.y);
-    const x = view.px(p.x, p.y);
-    const footY = view.py(p.y) + 26 * s;
-    /* 크기는 플레이어 그림 기준 — 예전 정적 스프라이트(48px)의 발밑 폭에 맞춘다 */
+    if (!this.player) return;
+    /* 몸과 똑같은 발밑 점을 쓴다 (bob·앵커 보정 포함) — 한 프레임 차이 없음 */
+    const { s, x, anchorY } = this._playerFoot(view);
     const ringPulse = 1 + Math.sin(this.state.t * 4) * 0.05;
     const ringR = 17 * s * ringPulse;
     ctx.save();
     ctx.strokeStyle = 'rgba(45,212,191,0.34)';
     ctx.lineWidth = Math.max(3, 6 * s);
     ctx.beginPath();
-    ctx.ellipse(x, footY, ringR * 1.12, ringR * 0.46, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 0.46, 0, 0, TAU);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(125,255,240,1)';
     ctx.lineWidth = Math.max(2, 2.5 * s);
     ctx.beginPath();
-    ctx.ellipse(x, footY, ringR, ringR * 0.38, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR, ringR * 0.38, 0, 0, TAU);
     ctx.stroke();
     ctx.restore();
   }
