@@ -380,6 +380,80 @@ export class SpriteBank {
   constructor() {
     this._cache = new Map();
     this._silhouette = new Map();
+    /* 외부 PNG 시트 — 이름 → { ready, failed, frames, meta } */
+    this._sheets = new Map();
+  }
+
+  /* PNG + JSON 시트를 읽어 프레임별 캔버스로 잘라 둔다.
+     실패해도 게임은 멈추지 않는다 — 호출한 쪽이 정적 매트릭스로 폴백한다. */
+  loadSheet(name, pngUrl, jsonUrl) {
+    if (this._sheets.has(name)) return this._sheets.get(name);
+    const entry = { ready: false, failed: false, frames: [], meta: null };
+    this._sheets.set(name, entry);
+    fetch(jsonUrl)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('json ' + r.status))))
+      .then((meta) => {
+        entry.meta = meta;
+        return new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = () => rej(new Error('png'));
+          img.src = pngUrl;
+        });
+      })
+      .then((img) => {
+        const fw = entry.meta.frameWidth;
+        const fh = entry.meta.frameHeight;
+        const cols = entry.meta.columns;
+        for (let i = 0; i < cols; i++) {
+          const c = document.createElement('canvas');
+          c.width = fw;
+          c.height = fh;
+          const cx = c.getContext('2d');
+          cx.imageSmoothingEnabled = false;
+          cx.drawImage(img, i * fw, 0, fw, fh, 0, 0, fw, fh);
+          entry.frames.push(c);
+        }
+        entry.ready = true;
+      })
+      .catch(() => { entry.failed = true; });
+    return entry;
+  }
+
+  sheet(name) {
+    return this._sheets.get(name) || null;
+  }
+
+  /* 시트 프레임을 발밑 앵커가 (cx, cy)에 오도록 그린다.
+     stretch는 세로 늘림(가짜 3D에서 돌아설 때 납작해 보이지 않게). */
+  drawSheetFrame(ctx, name, index, cx, cy, scale, { flip = false, alpha = 1, stretch = 1 } = {}) {
+    const sh = this._sheets.get(name);
+    if (!sh || !sh.ready) return false;
+    const img = sh.frames[index];
+    if (!img) return false;
+    const a = sh.meta.anchor;
+    const w = img.width * scale;
+    const h = img.height * scale;
+    /* 앵커 픽셀의 아래쪽 변이 (cx, cy)에 오도록 왼쪽 위를 잡는다 */
+    const left = cx - a.x * scale;
+    const top = cy - (a.y + 1) * scale;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = alpha;
+    if (stretch !== 1) {
+      ctx.translate(cx, cy);
+      ctx.scale(1, stretch);
+      ctx.translate(-cx, -cy);
+    }
+    if (flip) {
+      ctx.translate(Math.round(cx), 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, Math.round(-(cx - left) - w), Math.round(top), w, h);
+    } else {
+      ctx.drawImage(img, Math.round(left), Math.round(top), w, h);
+    }
+    ctx.restore();
+    return true;
   }
 
   _bake(def) {

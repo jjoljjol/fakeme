@@ -69,6 +69,13 @@ class Game {
     /* 화면 후처리 (블룸·색보정·비네트·거리 흐림) — 게임 판정에는 관여하지 않는다 */
     this.post = createPost();
     this.postCfg = POST;
+    /* 걷기 스프라이트 시트 — 실패하면 정적 매트릭스(hero_cutter)로 폴백한다 */
+    this._animT = 0;
+    this.sprites.loadSheet(
+      'hero-neon-cutter',
+      'assets/sprites/characters/hero-neon-cutter.png',
+      'assets/sprites/characters/hero-neon-cutter.json',
+    );
     this.playerId = createPlayerId();
     this.dom = {};
     this.state = {
@@ -753,6 +760,7 @@ class Game {
     /* 이동 */
     const v = this.input.vector();
     const speed = CONFIG.player.speed * (1 + p.stats.speedMul);
+    p.moving = v.len > 0.01;
     if (v.len > 0.01) {
       p.x += v.x * speed * dt;
       p.y += v.y * speed * dt;
@@ -1181,6 +1189,7 @@ class Game {
   _render(dt) {
     const c = this.dom.gameCanvas;
     if (!c || !this.player) return;
+    this._animT += dt || 0;
     const ctx = c.getContext('2d');
     const W = this.viewW;
     const H = this.viewH;
@@ -1887,7 +1896,17 @@ class Game {
     }
 
     const flip = Math.cos(p.facing) < -0.15;
-    this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
+    /* 걷기 시트가 준비됐으면 그걸 쓴다. 앵커(발밑)를 그림자 바로 위에 맞춘다.
+       준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
+    const sheet = this.sprites.sheet('hero-neon-cutter');
+    let drew = false;
+    if (sheet && sheet.ready) {
+      const anim = p.moving ? sheet.meta.animations.walk : sheet.meta.animations.idle;
+      const n = anim.frames.length;
+      const idx = anim.frames[Math.floor(this._animT * anim.fps) % n];
+      drew = this.sprites.drawSheetFrame(ctx, 'hero-neon-cutter', idx, x, footY - 2 * s, 2 * s, { flip, stretch: ST });
+    }
+    if (!drew) this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
 
     if (p.overclock > 0) {
       ctx.fillStyle = 'rgba(255,204,85,0.8)';
