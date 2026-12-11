@@ -58,6 +58,18 @@ export const fxMethods = {
   },
   /* 가짜 3D: 이펙트도 월드 좌표를 눕힌 지면에 투영한다 (src/render/camera.js) */
   _drawEffects(ctx, W, H, view) {
+    /* 지면에 눕힌 원호 — 월드 좌표로 점을 찍고 createView()로 투영한다.
+       그래서 위아래로는 짧고 좌우로는 긴 타원이 된다(벽에 붙은 정원이 아니다). */
+    const proj = (wx, wy) => [view.px(wx, wy), view.py(wy)];
+    const arcPath = (cx, cy, r, a0, a1, n) => {
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * (i / n);
+        const p = proj(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        if (i === 0) ctx.moveTo(p[0], p[1]);
+        else ctx.lineTo(p[0], p[1]);
+      }
+    };
     for (const e of this.effects) {
       const k = clamp(e.t / e.dur, 0, 1);
       const wx = e.x != null ? e.x : 0;
@@ -73,76 +85,66 @@ export const fxMethods = {
         ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, TAU); ctx.stroke();
         ctx.globalAlpha = 1;
       } else if (e.kind === 'slash') {
-        /* 무기별 참격 궤적. 반지름을 range의 0.7~1.0에 두어 캐릭터를 가리지 않는다. */
-        const R = e.range * 0.72 * s;
+        /* 무기별 참격 궤적 — 월드 원호를 투영해 지면에 눕힌다.
+           반지름은 range의 0.72~1.0이라 캐릭터를 가리지 않는다. */
+        const rW = e.range * 0.72;
         const half = e.arc / 2;
         const fade = 1 - k;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(e.angle);
+        const N = 14;
         if (e.style === 'bat') {
-          /* 배트 — 넓고 둔탁한 호 두 겹 */
           ctx.strokeStyle = e.color;
           ctx.globalAlpha = 0.42 * fade;
           ctx.lineWidth = (16 * fade + 3) * s;
-          ctx.beginPath(); ctx.arc(0, 0, R * 0.88, -half, half); ctx.stroke();
+          arcPath(wx, wy, rW * 0.88, e.angle - half, e.angle + half, N); ctx.stroke();
           ctx.globalAlpha = 0.9 * fade;
           ctx.strokeStyle = e.edge;
           ctx.lineWidth = Math.max(1.5, 3 * fade * s);
-          ctx.beginPath(); ctx.arc(0, 0, R * 1.02, -half * 0.94, half * 0.94); ctx.stroke();
+          arcPath(wx, wy, rW * 1.02, e.angle - half * 0.94, e.angle + half * 0.94, N); ctx.stroke();
         } else {
-          /* 커터 — 얇은 부채꼴 잔상 + 밝은 앞날 */
           ctx.strokeStyle = e.color;
           ctx.globalAlpha = 0.55 * fade;
           ctx.lineWidth = (16 * fade + 3) * s;
-          ctx.beginPath(); ctx.arc(0, 0, R * 0.78, -half, half); ctx.stroke();
+          arcPath(wx, wy, rW * 0.78, e.angle - half, e.angle + half, N); ctx.stroke();
           ctx.globalAlpha = 1 * fade;
           ctx.strokeStyle = e.edge;
           ctx.lineWidth = Math.max(1.5, 3 * fade * s);
-          ctx.beginPath(); ctx.arc(0, 0, R, -half, half); ctx.stroke();
+          arcPath(wx, wy, rW, e.angle - half, e.angle + half, N); ctx.stroke();
         }
-        ctx.restore();
         ctx.globalAlpha = 1;
       } else if (e.kind === 'crack') {
-        /* 배트 충격 — 바닥에 갈라진 금 */
+        /* 배트 충격 — 바닥에 갈라진 금 (월드 좌표 → 투영) */
         const fade = 1 - k;
-        const len = (10 + 12 * k) * s;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(e.angle);
+        const len = 10 + 12 * k;
         ctx.strokeStyle = e.color;
         ctx.globalAlpha = 0.8 * fade;
         ctx.lineWidth = Math.max(1, 2 * fade * s);
         for (let i = 0; i < 4; i++) {
           const a = (i / 4) * TAU + 0.4;
+          const p1 = proj(wx + Math.cos(a) * len * 0.55, wy + Math.sin(a) * len * 0.55);
+          const p2 = proj(wx + Math.cos(a + 0.35) * len, wy + Math.sin(a + 0.35) * len);
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(a) * len * 0.55, Math.sin(a) * len * 0.55);
-          ctx.lineTo(Math.cos(a + 0.35) * len, Math.sin(a + 0.35) * len);
+          ctx.moveTo(x, y);
+          ctx.lineTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
           ctx.stroke();
         }
         ctx.strokeStyle = e.edge;
         ctx.globalAlpha = 0.9 * fade;
         ctx.lineWidth = Math.max(1, 1.6 * s);
-        ctx.beginPath(); ctx.ellipse(0, 0, 5 * s * (1 - k * 0.5), 3 * s * (1 - k * 0.5), 0, 0, TAU); ctx.stroke();
-        ctx.restore();
+        arcPath(wx, wy, 5 * (1 - k * 0.5), 0, TAU, 12); ctx.stroke();
         ctx.globalAlpha = 1;
       } else if (e.kind === 'pulse') {
-        /* 너클 — 주먹 앞 짧은 충격파 링 */
+        /* 너클 — 주먹 앞 짧은 충격파 링 (지면에 눕힌 원) */
         const fade = 1 - k;
-        const r = lerp(6, 26, k) * s;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(e.angle);
+        const rW = lerp(6, 26, k);
         ctx.strokeStyle = e.color;
         ctx.globalAlpha = 0.9 * fade;
         ctx.lineWidth = Math.max(1.5, 3 * fade * s);
-        ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.55, 0, 0, TAU); ctx.stroke();
+        arcPath(wx, wy, rW, 0, TAU, 16); ctx.stroke();
         ctx.strokeStyle = e.edge;
         ctx.globalAlpha = 0.7 * fade;
         ctx.lineWidth = Math.max(1, 1.6 * s);
-        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.6, r * 0.33, 0, 0, TAU); ctx.stroke();
-        ctx.restore();
+        arcPath(wx, wy, rW * 0.6, 0, TAU, 12); ctx.stroke();
         ctx.globalAlpha = 1;
       } else if (e.kind === 'jab') {
         ctx.fillStyle = e.color;

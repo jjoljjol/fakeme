@@ -2012,15 +2012,29 @@ class Game {
       const y = view.py(pr.y);
       if (x < -30 || x > W + 30 || y < view.groundTop - 30 || y > H + 30) continue;
       if (pr.kind === 'arrow') {
-        /* 시그널 보우 화살 — 대 + 촉 + 깃 + 짧은 잔상 */
-        const L = 9 * s;
+        /* 시그널 보우 화살 — 화면 방향·길이를 투영에서 뽑는다.
+           위아래로 날면 투영이 눌려 짧고 세로로 서고, 좌우로 날면 길다.
+           지면 그림자 점을 따로 찍어 이동이 읽히게 한다. */
+        const AHEAD = 26;                       // 월드 단위
+        const ax = pr.x + Math.cos(pr.angle) * AHEAD;
+        const ay = pr.y + Math.sin(pr.angle) * AHEAD;
+        const dx = view.px(ax, ay) - x;
+        const dy = view.py(ay) - y;
+        const span = Math.hypot(dx, dy);
+        const ang = span > 0.01 ? Math.atan2(dy, dx) : pr.angle;
+        const L = clamp(span * 0.85, 5, 24);    // 화면 길이
+        /* 지면 그림자 — 화살은 그 위로 살짝 뜬다 */
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, Math.max(2, 4 * s), Math.max(1, 1.6 * s), 0, 0, TAU);
+        ctx.fill();
         ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(pr.angle);
+        ctx.translate(x, y - 11 * s);
+        ctx.rotate(ang);
         ctx.globalAlpha = 0.3;
         ctx.strokeStyle = pr.color;
         ctx.lineWidth = Math.max(1, 1.5 * s);
-        ctx.beginPath(); ctx.moveTo(-L * 2.4, 0); ctx.lineTo(-L * 1.05, 0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-L * 2.2, 0); ctx.lineTo(-L * 1.05, 0); ctx.stroke();
         ctx.globalAlpha = 1;
         ctx.fillStyle = '#fdba74';
         ctx.fillRect(-L, -1 * s, L * 1.5, Math.max(1, 2 * s));
