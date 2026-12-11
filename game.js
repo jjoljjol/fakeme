@@ -847,7 +847,7 @@ class Game {
 
   _buildProps() {
     const rng = mulberry32(20261210);
-    const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
+    const kinds = ['puddle', 'manhole', 'lamp', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
     this.props = [];
     /* 흩뿌리기 대신 격자 — 무작위로 놓으면 칸이 비어 깊이 창 안에
        휑한 지면이 생긴다. 96유닛 칸을 거의 다 채우고 칸 안에서만 흔든다. */
@@ -863,7 +863,7 @@ class Game {
         /* 화면 밖으로 나가는 반폭 — 가장자리에 반잘린 소품을 남기지 않는다 */
         const pad = kind === 'puddle' ? r : kind === 'roadline' ? 34
           : kind === 'tree' ? 22 : kind === 'crate' ? 18
-            : kind === 'manhole' ? 12 : kind === 'crack' ? r * 0.6 : 10;
+            : kind === 'manhole' ? 12 : 10;
         this.props.push({
           kind, x, y, r, pad,
           hue: rng(),
@@ -1609,11 +1609,9 @@ class Game {
     this._skyCache = { W, top, dpr: this.dpr, layers };
   }
 
-  /* 지면 — 소실점으로 모이는 원근 격자 + 눕힌 도시 블록 */
+  /* 지면 — 단색 + 눕힌 도시 블록 (격자·코너 표식은 낙서로 보여 그리지 않는다) */
   _drawGround(ctx, W, H, view) {
     const top = view.groundTop;
-    const vpx = view.vpx;
-    const vpy = view.horizonY;
     ctx.fillStyle = '#c2bba9';
     ctx.fillRect(0, top, W, H - top);
 
@@ -1623,47 +1621,10 @@ class Game {
     const foff = (((view.camX * 0.5) % 46) + 46) % 46;
     ctx.drawImage(fb.cv, -foff, top - fb.hgt + 2, fb.w, fb.hgt);
 
+    /* 도시 블록 — 원근이 걸린 사각형(사다리꼴) */
     const nearY = view.worldBottom;
-    const nearPy = view.py(nearY);
     const farY = view.worldTop;
     const span = W * 1.3;
-
-    /* 세로 격자 — 아래 끝에서 소실점으로 모이는 직선 */
-    const grid = 96;
-    ctx.strokeStyle = 'rgba(27,35,48,0.12)';
-    ctx.lineWidth = 1;
-    const gx0 = Math.floor((view.camX - span) / grid) * grid;
-    for (let wx = gx0; wx <= view.camX + span; wx += grid) {
-      ctx.beginPath();
-      ctx.moveTo(view.px(wx, nearY), nearPy);
-      ctx.lineTo(vpx, vpy);
-      ctx.stroke();
-    }
-    /* 가로 격자 — 원근 간격으로 좁아진다 */
-    const gy0 = Math.floor(farY / grid) * grid;
-    for (let wy = gy0; wy <= nearY; wy += grid) {
-      const y = view.py(wy);
-      if (y < top || y > H) continue;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    /* 큰 격자 */
-    ctx.strokeStyle = 'rgba(27,35,48,0.07)';
-    const bx0 = Math.floor((view.camX - span) / 480) * 480;
-    for (let wx = bx0; wx <= view.camX + span; wx += 480) {
-      ctx.beginPath();
-      ctx.moveTo(view.px(wx, nearY), nearPy);
-      ctx.lineTo(vpx, vpy);
-      ctx.stroke();
-    }
-    const by0 = Math.floor(farY / 480) * 480;
-    for (let wy = by0; wy <= nearY; wy += 480) {
-      const y = view.py(wy);
-      if (y < top || y > H) continue;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    /* 도시 블록 — 원근이 걸린 사각형(사다리꼴) */
     const CELL = 640;
     const BLOCK = 400;
     const cx0 = Math.floor((view.camX - span) / CELL) - 1;
@@ -1686,9 +1647,6 @@ class Game {
         ctx.closePath();
         ctx.fillStyle = '#d6cfbd';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(27,35,48,0.28)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
         /* 보도 턱 — 앞면에 높이를 준다 (빛은 좌상단, 앞면은 그늘) */
         const curbH = Math.max(2, 12 * view.scale(wy + BLOCK));
         ctx.fillStyle = '#b0a894';
@@ -1697,10 +1655,6 @@ class Game {
         ctx.lineTo(x3, y2 + curbH); ctx.lineTo(x4, y2 + curbH);
         ctx.closePath();
         ctx.fill();
-        /* 코너 표식 */
-        ctx.fillStyle = 'rgba(219,39,119,0.28)';
-        ctx.fillRect(Math.round(x1), Math.round(y1), 16, 2);
-        ctx.fillRect(Math.round(x1), Math.round(y1), 2, 12);
         /* 횡단보도 — 남쪽 가장자리 흰 줄무늬 */
         const sy1 = view.py(wy + BLOCK - 30);
         const sy2 = view.py(wy + BLOCK - 16);
@@ -1892,14 +1846,6 @@ class Game {
         ctx.beginPath();
         ctx.ellipse(x, y, pr.r * s, pr.r * 0.45 * s, 0, 0, TAU);
         ctx.fill();
-      } else if (pr.kind === 'crack') {
-        ctx.strokeStyle = 'rgba(60,70,85,0.35)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + pr.r * 0.6 * s, y + pr.r * 0.3 * s);
-        ctx.lineTo(x + pr.r * 0.2 * s, y + pr.r * 0.8 * s);
-        ctx.stroke();
       } else if (pr.kind === 'manhole') {
         ctx.strokeStyle = 'rgba(60,70,85,0.5)';
         ctx.lineWidth = 2;
