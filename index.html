@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-<meta name="theme-color" content="#dbeafe" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#e9f1f8" />
+<style>
+  /* 첫 페인트부터 밝게 — 외부 CSS가 늦게 와도 어두운 화면이 먼저 보이지 않는다.
+     기기 다크 모드에서도 이 페이지는 항상 라이트로 그린다. */
+  html, body { background: #e9f1f8; color: #1b2330; color-scheme: light; }
+  #app { background: #e9f1f8; }
+</style>
 <meta name="description" content="현실 도시 위에 겹친 평행세계를 카메라 차원 렌즈로 읽어내는 현실 연동 RPG 프로토타입" />
 <title>패러렐 시티 : 차원 렌즈 — 현실 연동 RPG</title>
 <link rel="icon" href="data:," />
