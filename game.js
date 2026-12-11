@@ -2390,12 +2390,12 @@ class Game {
     ctx.strokeStyle = 'rgba(45,212,191,0.34)';
     ctx.lineWidth = Math.max(3, 6 * s);
     ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 0.56, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 0.51, 0, 0, TAU);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(125,255,240,1)';
     ctx.lineWidth = Math.max(2, 2.5 * s);
     ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR, ringR * 0.46, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR, ringR * 0.42, 0, 0, TAU);
     ctx.stroke();
     ctx.restore();
   }
