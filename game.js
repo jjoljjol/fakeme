@@ -113,9 +113,10 @@ const COSMETIC_ROWS = { red_beanie: 0 };
 
 /* 플레이어 동작 그림 — 시트 JSON의 animations와 같은 번호를 쓴다.
    몸·무기·머리 외형 셋이 같은 번호로 같이 그려져서 손에서 떨어지지 않는다.
-   attack: 기본 공격 1회마다 한 번. 길이는 그 무기의 쿨다운과 같다(판정은 그대로).
-   hurt  : 맞은 순간 0.13초만 1프레임 — 무적 시간과는 무관한 그림일 뿐.
-   death : 사망 시 4프레임 한 번. 끝나면 결과 화면이 뜬다. */
+   파생 프레임(tools/make-derived-frames.py): 0=idle 1·2=e walk 3=attack 4=hurt.
+   attack: 기본 공격 시작 0.12초만 1프레임(판정은 그대로).
+   hurt  : 맞은 순간 0.1초만 1프레임 — 무적 시간과는 무관한 그림일 뿐.
+   death : 사망 시 0.6초 — 기존 정본 1프레임으로 폴백한다. */
 const PLAYER_ACTION = { hurtSec: 0.13, deathSec: 0.6 };
 
 /* 몹 시트 — 뮤즈 mob-* 4종. e.sprite(정적 매트릭스 이름)로 고른다.
@@ -2213,20 +2214,23 @@ class Game {
     const sh = this.sprites.sheet(sheetName);
     if (!sh || !sh.ready || !sh.meta) return -1;
     const A = sh.meta.animations;
-    /* 죽는 중 — 사망 3프레임을 한 번 재생한다. 끝나면 목록에서 빠진다. */
+    /* 죽는 중 — 파생 시트는 사망 프레임이 1장뿐이라 그걸로 폴백한다. */
     if (e.dead && A.death) {
       const a = A.death;
       const k = Math.min(0.999, (e.dyingT || 0) / (a.seconds || 0.35));
       return a.frames[Math.floor(k * a.frames.length)];
     }
-    /* 맞은 순간 — 피격 1프레임 */
+    /* 맞은 순간 — 피격 파생 프레임(4) 0.1초 */
     if (e.hurtT > 0 && A.hurt) return A.hurt.frames[0];
     const moved = Math.hypot(e.x - (e._drawX ?? e.x), e.y - (e._drawY ?? e.y)) > 0.05;
     e._drawX = e.x;
     e._drawY = e.y;
     const anim = moved ? A.walk : A.idle;
     const n = anim.frames.length;
-    return anim.frames[Math.floor(this._animT * anim.fps) % n];
+    /* 보스는 걷기 주기를 느리게 — JSON fps를 절반으로 쓴다 */
+    const isBoss = !!e.boss || e.sprite === 'boss_warden';
+    const fps = isBoss && anim === A.walk ? anim.fps * 0.5 : anim.fps;
+    return anim.frames[Math.floor(this._animT * fps) % n];
   }
 
   _drawProjectiles(ctx, W, H, view) {
@@ -2357,11 +2361,13 @@ class Game {
       /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
       this._drawSprite(ctx, w.sprite, mx, y + mdy, 3 * s, { flip }, ST, footY - y);
     } else {
-      /* 몸 다음에 머리 외형 → 무기. 모두 같은 앵커·같은 프레임이다. */
+      /* 머리 외형은 몸 시트와 같은 번호를 쓰던 옛 규칙이 있는데,
+         파생 시트(5프레임)는 외형 시트(6프레임+)와 번호가 맞지 않는다.
+         외형은 항상 idle 프레임(0)으로 그려 몸 파생 프레임과 어긋나지 않게 한다. */
       const headId = p.cosmetics ? p.cosmetics.head : null;
       if (headId && COSMETIC_ROWS[headId] !== undefined) {
         this.sprites.drawSheetFrame(
-          ctx, COSMETIC_SHEET.name, COSMETIC_ROWS[headId] * COSMETIC_SHEET.perRow + frameIdx,
+          ctx, COSMETIC_SHEET.name, COSMETIC_ROWS[headId] * COSMETIC_SHEET.perRow + 0,
           mx, manchorY, 2 * s, { flip, stretch: ST },
         );
       }
@@ -2391,12 +2397,10 @@ class Game {
       const k = Math.min(0.999, p.deathT / (a.seconds || PLAYER_ACTION.deathSec));
       return a.frames[Math.floor(k * a.frames.length)];
     }
-    if (p.hurtT > 0 && anims.hurt) return anims.hurt.frames[0];
-    if (p.atkDur > 0 && p.atkT < p.atkDur && anims.attack) {
-      const a = anims.attack;
-      const k = p.atkT / p.atkDur;
-      return a.frames[Math.min(a.frames.length - 1, Math.floor(k * a.frames.length))];
-    }
+    /* 피격 프레임 0.1초 — 기존 hurt 타이머(0.13초) 앞부분만 */
+    if (p.hurtT > 0 && p.hurtT < 0.1 + 0.03 && anims.hurt) return anims.hurt.frames[0];
+    /* 공격 프레임 0.12초 — atkT가 0.12초를 넘으면 걷기/대기로 돌아간다 */
+    if (p.atkDur > 0 && p.atkT >= 0 && p.atkT < 0.12 && anims.attack) return anims.attack.frames[0];
     const a = p.moving ? anims.walk : anims.idle;
     if (!a) return 0;
     return a.frames[Math.floor(this._animT * a.fps) % a.frames.length];
