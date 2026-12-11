@@ -110,6 +110,19 @@ const WEAPON_ROWS = { neon_cutter: 0, signal_bow: 1, arc_bat: 2, pulse_knuckle: 
    능력치와 무관한 그림만 바뀌다. 없으면 그리지 않는다. */
 const COSMETIC_SHEET = { name: 'cosmetic-head', perRow: 16 };
 const COSMETIC_ROWS = { red_beanie: 0 };
+/* 장착 외형 — 정본 픽셀 색 교체 (새 그림 없음, 팔레트 12색만).
+   순서 고정: hp 픽업 1번째=head·빨간 비니, 2번째=body·초록 재킷, 3번째=feet·노랑 신발.
+   4번째부터는 head로 돌아가 같은 아이템이라 중복 작업 없이 그대로 둔다. */
+const COSMETIC_SEQUENCE = [
+  { slot: 'head', id: 'red_beanie', label: '빨간 비니', color: '#f472b6' },
+  { slot: 'body', id: 'green_jacket', label: '초록 재킷', color: '#2f9e44' },
+  { slot: 'feet', id: 'yellow_shoes', label: '노랑 신발', color: '#fde047' },
+];
+const COSMETIC_BANDS = {
+  head: { rows: 2, fromTop: true },   // 머리 위 2행
+  body: { rows: 4, fromTop: false, anchorFromBottom: 6 }, // 몸통 — 발밑에서 6행 위 4행
+  feet: { rows: 2, fromTop: false, anchorFromBottom: 0 }, // 아래 2행
+};
 
 /* 플레이어 동작 그림 — 시트 JSON의 animations와 같은 번호를 쓴다.
    몸·무기·머리 외형 셋이 같은 번호로 같이 그려져서 손에서 떨어지지 않는다.
@@ -118,6 +131,53 @@ const COSMETIC_ROWS = { red_beanie: 0 };
    hurt  : 맞은 순간 0.1초만 1프레임 — 무적 시간과는 무관한 그림일 뿐.
    death : 사망 시 0.6초 — 기존 정본 1프레임으로 폴백한다. */
 const PLAYER_ACTION = { hurtSec: 0.13, deathSec: 0.6 };
+
+/* 장착 색 교체 캔버스 1장을 앵커에 맞춰 그린다 (drawSheetFrame과 같은 배치·기울임). */
+function drawTintedFrame(ctx, img, anchor, cx, cy, scale, flip, stretch = 1, tilt = 0) {
+  if (!img) return false;
+  const w = img.width * scale;
+  const h = img.height * scale;
+  const left = cx - anchor.x * scale;
+  const top = cy - (anchor.y + 1) * scale;
+  const cxR = Math.round(cx);
+  const topR = Math.round(top);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (tilt) {
+    const step = img.height > 0 ? (tilt * scale) / img.height : 0;
+    if (flip) {
+      ctx.translate(cxR, 0);
+      ctx.scale(-1, 1);
+      for (let r = 0; r < img.height; r++) {
+        const dy = topR + r * scale;
+        const dx = Math.round(-(cx - left) + step * (img.height - 1 - r));
+        ctx.drawImage(img, 0, r, img.width, 1, dx, dy, w, scale);
+      }
+    } else {
+      for (let r = 0; r < img.height; r++) {
+        const dy = topR + r * scale;
+        const dx = Math.round(left + step * (img.height - 1 - r));
+        ctx.drawImage(img, 0, r, img.width, 1, dx, dy, w, scale);
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+  if (stretch !== 1) {
+    ctx.translate(Math.round(cx), cy);
+    ctx.scale(1, stretch);
+    ctx.translate(-Math.round(cx), -cy);
+  }
+  if (flip) {
+    ctx.translate(Math.round(cx), 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, -Math.round(cx - left), Math.round(top), w, h);
+  } else {
+    ctx.drawImage(img, Math.round(left), Math.round(top), w, h);
+  }
+  ctx.restore();
+  return true;
+}
 
 /* 몹 시트 — 뮤즈 mob-* 4종. e.sprite(정적 매트릭스 이름)로 고른다.
    수치·판정·스폰은 그대로고 그림만 바뀌다. 배율은 정수(엘리트는 키운다). */
@@ -805,8 +865,10 @@ class Game {
       slotCap: CONFIG.skillSlots.base,
       awakened: false,
       relics: [],
-      /* 외형 슬롯 — 머리/몸/다리. 지금은 머리만 씨 쓴다 (능력치 0) */
-      cosmetics: { head: null, body: null, legs: null },
+      /* 외형 슬롯 — 머리/몸/발 (신발). legs은 task 표기 feet로 읽는 별칭 */
+      cosmetics: { head: null, body: null, feet: null, legs: null },
+      cosmeticCount: 0,
+      _cosmeticCache: { key: '', frames: null },
       stats: { damageMul: 1, speedMul: 1, maxHpMul: 1, hpRegen: 0, mpRegen: 0, pickupMul: 0, attackSpeedMul: 1 },
       shield: 0, shieldTimer: 0,
       overclock: 0,
@@ -2106,18 +2168,52 @@ class Game {
   }
 
   /* 외형 아이템 지급 — 그림만 바뀌고 수치는 건드리지 않는다.
-     같은 부위에 이미 같은 것이 있으면 아무 일도 하지 않는다. */
+     슬롯에 이미 같은 아이템이 있으면 아무 일도 하지 않는다(중복 작업 없음).
+     새 아이템이면 장착 상태를 저장하고, 그림 파생은 장착이 바뀔 때만
+     _cosmeticFrames() 안에서 한 번 만들어 캐시한다(매 프레임 재생성 금지). */
   _grantCosmetic(slot, id) {
     const p = this.player;
     if (!p || !p.cosmetics) return;
+    if (slot === 'legs') slot = 'feet';
     if (p.cosmetics[slot] === id) return;
     p.cosmetics[slot] = id;
-    const sheet = this.sprites.sheet(COSMETIC_SHEET.name);
-    const item = sheet && sheet.meta && sheet.meta.items ? sheet.meta.items[id] : null;
-    const name = item ? item.name.ko : id;
-    const desc = item ? item.desc.ko : '';
-    this._banner(`외형 아이템 — ${name}`, desc, 2400);
+    if (slot === 'feet') p.cosmetics.legs = id;
+    const item = COSMETIC_SEQUENCE.find((c) => c.slot === slot && c.id === id);
+    const name = item ? item.label : id;
+    this._toast(`장착: ${name}`, 'prof', 1800);
     this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 84, t: 0, dur: 0.4, color: '#d9483b' });
+  }
+
+  /* 장착 색 교체 프레임 — 장착 조합이 바뀔 때만 새로 만들고 캐시한다.
+     조합 키가 같으면 캐시된 캔버스를 그대로 돌려준다. */
+  _cosmeticFrames(sheetName, anchorY) {
+    const p = this.player;
+    if (!p || !p.cosmetics) return null;
+    const c = p.cosmetics;
+    const key = `${sheetName}|${c.head || ''}|${c.body || ''}|${c.feet || c.legs || ''}|${anchorY}`;
+    if (p._cosmeticCache && p._cosmeticCache.key === key && p._cosmeticCache.frames) return p._cosmeticCache.frames;
+    const bands = [];
+    const addBand = (slotId, band) => {
+      if (!slotId) return;
+      const item = COSMETIC_SEQUENCE.find((x) => x.slot === slotId.slot || x.id === slotId.id);
+      if (!item) return;
+      let row0, row1;
+      if (band.fromTop) { row0 = 0; row1 = band.rows - 1; }
+      else { row1 = anchorY - band.anchorFromBottom; row0 = row1 - band.rows + 1; }
+      bands.push({ row0, row1, color: item.color });
+    };
+    if (c.head) addBand({ id: c.head }, COSMETIC_BANDS.head);
+    if (c.body) addBand({ id: c.body }, COSMETIC_BANDS.body);
+    const feetId = c.feet || c.legs;
+    if (feetId) addBand({ id: feetId }, COSMETIC_BANDS.feet);
+    if (!bands.length) {
+      if (p._cosmeticCache) p._cosmeticCache = { key, frames: null };
+      return null;
+    }
+    const frames = this.sprites.tintSheetFrames(sheetName, bands);
+    if (!frames) return null;
+    p._cosmeticCache = { key, frames };
+    return frames;
   }
 
   _drawEnemies(ctx, W, H, view, layer = 'all') {
@@ -2350,29 +2446,20 @@ class Game {
     let frameIdx = 0;
     if (sheet && sheet.ready) {
       frameIdx = this._playerFrame(p, sheet.meta.animations);
-      if (mo.tilt) {
-        /* 기울임은 drawSheetFrame 안에서 줄마다 정수 픽셀로 민다. */
+      /* 장착 색 교체 — 조합이 바뀐 경우에만 파생하고 캐시한다(매 프레임 재생성 금지). */
+      const tinted = this._cosmeticFrames(playerCfg.name, sheet.meta.anchor.y);
+      if (tinted && tinted[frameIdx]) {
+        drew = drawTintedFrame(ctx, tinted[frameIdx], sheet.meta.anchor, mx, manchorY, 2 * s, flip, ST, mo.tilt);
+      } else if (mo.tilt) {
         drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, mx, manchorY, 2 * s, { flip, stretch: ST, tilt: mo.tilt });
       } else {
         drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, mx, manchorY, 2 * s, { flip, stretch: ST });
       }
     }
     if (!drew) {
-      /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
       this._drawSprite(ctx, w.sprite, mx, y + mdy, 3 * s, { flip }, ST, footY - y);
-    } else {
-      /* 머리 외형은 몸 시트와 같은 번호를 쓰던 옛 규칙이 있는데,
-         파생 시트(5프레임)는 외형 시트(6프레임+)와 번호가 맞지 않는다.
-         외형은 항상 idle 프레임(0)으로 그려 몸 파생 프레임과 어긋나지 않게 한다. */
-      const headId = p.cosmetics ? p.cosmetics.head : null;
-      if (headId && COSMETIC_ROWS[headId] !== undefined) {
-        this.sprites.drawSheetFrame(
-          ctx, COSMETIC_SHEET.name, COSMETIC_ROWS[headId] * COSMETIC_SHEET.perRow + 0,
-          mx, manchorY, 2 * s, { flip, stretch: ST },
-        );
-      }
-      /* 새 그림에는 무기가 이미 들어 있다. 옛 무기 층은 그리지 않는다. */
     }
+    /* 장착했다면 몸 위에 색 교체본이 이미 그려졌다 — 별도 외형 시트는 그리지 않는다. */
 
     if (p.overclock > 0) {
       ctx.fillStyle = 'rgba(255,204,85,0.8)';

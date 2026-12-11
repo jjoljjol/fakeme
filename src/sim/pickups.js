@@ -67,12 +67,21 @@ export const pickupMethods = {
     this.pickups = this.pickups.filter((it) => !it.dead);
   },
   _collectPickup(item) {
+    const p = this.player;
     if (item.kind === 'hp') {
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+      p.hp = Math.min(p.maxHp, p.hp + 25);
       this._toast('회복 캔 +25 HP', 'heal');
-      /* 같은 획득 흐름에 외형 아이템을 얹는다 — 회복량·판정은 그대로,
-         지급하는 것은 그림뿐이다(능력치 영향 0). */
-      this._grantCosmetic('head', 'red_beanie');
+      /* 같은 획득 흐름에 외형 아이템을 얹는다 — 고정 순서로 다른 부위를 준다.
+         1번째=head·빨간 비니, 2번째=body·초록 재킷, 3번째=feet·노랑 신발,
+         4번째부터는 head로 돌아가 이미 같은 아이템이라 중복 작업 없이 그대로 둔다. */
+      p.cosmeticCount = (p.cosmeticCount || 0) + 1;
+      const seq = [
+        ['head', 'red_beanie'],
+        ['body', 'green_jacket'],
+        ['feet', 'yellow_shoes'],
+      ];
+      const [slot, id] = seq[Math.min(p.cosmeticCount - 1, seq.length - 1) === 2 ? 2 : (p.cosmeticCount - 1) % 3];
+      this._grantCosmetic(slot, id);
     } else if (item.kind === 'mp') {
       this.player.mp = Math.min(this.player.maxMp, this.player.mp + 12);
       this._toast('배터리 팩 +12 MP', 'heal');
