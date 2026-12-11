@@ -2012,13 +2012,28 @@ class Game {
       const y = view.py(pr.y);
       if (x < -30 || x > W + 30 || y < view.groundTop - 30 || y > H + 30) continue;
       if (pr.kind === 'arrow') {
+        /* 시그널 보우 화살 — 대 + 촉 + 깃 + 짧은 잔상 */
+        const L = 9 * s;
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(pr.angle);
+        ctx.globalAlpha = 0.3;
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = Math.max(1, 1.5 * s);
+        ctx.beginPath(); ctx.moveTo(-L * 2.4, 0); ctx.lineTo(-L * 1.05, 0); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fdba74';
+        ctx.fillRect(-L, -1 * s, L * 1.5, Math.max(1, 2 * s));
+        ctx.fillStyle = '#ffedd5';
+        ctx.beginPath();
+        ctx.moveTo(L * 0.95, 0);
+        ctx.lineTo(L * 0.3, -3 * s);
+        ctx.lineTo(L * 0.3, 3 * s);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = pr.color;
-        ctx.fillRect(-8 * s, -1 * s, 14 * s, Math.max(1, 2 * s));
-        ctx.fillStyle = '#fff6d6';
-        ctx.fillRect(4 * s, -2 * s, 4 * s, 4 * s);
+        ctx.fillRect(-L, -3 * s, 3 * s, 2 * s);
+        ctx.fillRect(-L, 1 * s, 3 * s, 2 * s);
         ctx.restore();
       } else {
         ctx.fillStyle = pr.color;

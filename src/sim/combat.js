@@ -134,7 +134,17 @@ export const combatMethods = {
       const ringR = stats.splash * (1 + p.weaponProf.level * 0.01);
       this._damageCircle(p.x, p.y, ringR, stats.damage * stats.ringDamage, 260);
       this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 24, r1: ringR, t: 0, dur: 0.35, color: '#7c3aed' });
-      this._effect({ kind: 'slash', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.2, color: '#7c3aed' });
+      /* 넓은 호 궤적 — 배트 팔레트(보라) */
+      this._effect({ kind: 'slash', style: 'bat', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.24, color: '#7c3aed', edge: '#c4b5fd' });
+      /* 맞았으면 앞쪽에 작은 균열 */
+      if (hits > 0) {
+        this._effect({
+          kind: 'crack',
+          x: p.x + Math.cos(angle) * stats.range * 0.55,
+          y: p.y + Math.sin(angle) * stats.range * 0.55,
+          angle, t: 0, dur: 0.28, color: '#7c3aed', edge: '#c4b5fd',
+        });
+      }
       this.shake = Math.min(6, this.shake + 1.6);
       this._gainWeaponProf(1, hits);
       return;
@@ -144,7 +154,8 @@ export const combatMethods = {
       for (let i = 0; i < stats.hits; i++) {
         const a = angle + rand(-0.12, 0.12);
         hits += this._damageArc(a, stats.arc, stats.range, stats.damage, 60, 0);
-        this._effect({ kind: 'jab', x: p.x + Math.cos(a) * 34, y: p.y + Math.sin(a) * 34, angle: a, t: 0, dur: 0.1, color: '#db2777' });
+        /* 주먹 앞 짧은 충격파 링 — 너클 팔레트(분홍) */
+        this._effect({ kind: 'pulse', x: p.x + Math.cos(a) * 30, y: p.y + Math.sin(a) * 30, angle: a, t: 0, dur: 0.14, color: '#db2777', edge: '#f9a8d4' });
       }
       if (stats.lunge > 0) {
         p.x += Math.cos(angle) * stats.lunge;
@@ -156,10 +167,11 @@ export const combatMethods = {
 
     /* 네온 커터 기본 */
     hits = this._damageArc(angle, stats.arc, stats.range, stats.damage, 160, 0);
-    this._effect({ kind: 'slash', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.18, color: '#0e7490' });
+    /* 부채꼴 참격 잔상 — 커터 팔레트(청록) */
+    this._effect({ kind: 'slash', style: 'cutter', x: p.x, y: p.y, angle, arc: stats.arc * RAD, range: stats.range, t: 0, dur: 0.2, color: '#4fe3f2', edge: '#c6fbff' });
     if (stats.shockwave) {
       this._damageCircle(p.x, p.y, stats.range * 1.1, stats.damage * 0.45, 120);
-      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: stats.range * 1.1, t: 0, dur: 0.3, color: '#0e7490' });
+      this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: stats.range * 1.1, t: 0, dur: 0.3, color: '#4fe3f2' });
     }
     if (stats.hits > 1) {
       this._pendingSlashes = this._pendingSlashes || [];
