@@ -65,6 +65,7 @@ export const combatMethods = {
     let best = null;
     let bd = maxDist * maxDist;
     for (const e of this.enemies) {
+      if (e.dead) continue;   // 쓰러지는 중인 몹은 조준하지 않는다
       const d = dist2(p.x, p.y, e.x, e.y);
       if (d < bd) { bd = d; best = e; }
     }
@@ -74,6 +75,7 @@ export const combatMethods = {
     const p = this.player;
     const r = range * range;
     for (const e of this.enemies) {
+      if (e.dead) continue;   // 쓰러지는 중인 몹은 표적으로 치지 않는다
       if (dist2(p.x, p.y, e.x, e.y) < r + e.r * e.r) return true;
     }
     return false;
@@ -234,6 +236,8 @@ export const combatMethods = {
     if (e.dead) return;
     e.hp -= amount;
     e.hitFlash = 0.1;
+    /* 그림만 — 피격 1프레임을 0.1초 보여 준다 */
+    e.hurtT = 0.1;
     this.stats.damageDealt += amount;
     if (knockback) {
       e.kvx += Math.cos(angle) * knockback;
@@ -245,6 +249,10 @@ export const combatMethods = {
   },
   _killEnemy(e) {
     e.dead = true;
+    /* 그림만 — 사망 3프레임을 재생한 뒤 목록에서 빠진다.
+       드롭·보상은 지금처럼 죽는 순간 바로 나온다. */
+    e.dyingT = 0;
+    e.deathDur = e.boss ? 0.8 : 0.35;
     this.stats.kills++;
     this.state.killCount++;
     this._effect({ kind: 'burst', x: e.x, y: e.y, r0: 4, r1: e.r * 2.2, t: 0, dur: 0.3, color: e.boss ? '#be123c' : '#0284c7' });

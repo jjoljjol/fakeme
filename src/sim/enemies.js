@@ -29,6 +29,7 @@ export const enemyMethods = {
       e.kvx *= Math.exp(-7 * dt);
       e.kvy *= Math.exp(-7 * dt);
       e.hitFlash = Math.max(0, e.hitFlash - dt);
+      e.hurtT = Math.max(0, (e.hurtT || 0) - dt);
       e.touchCd = Math.max(0, e.touchCd - dt);
       e.bob += dt * 3;
 
@@ -48,9 +49,9 @@ export const enemyMethods = {
         e.kvy -= (dy / d) * 90;
       }
     }
+    this._advanceDying(dt);
     this._separateEnemies();
     for (const e of this.enemies) if (!e.dead) this._clampStreet(e, e.r);
-    this.enemies = this.enemies.filter((e) => !e.dead);
   },
   _updateSecretMarkers(dt) {
     for (const m of this.secretMarkers) {

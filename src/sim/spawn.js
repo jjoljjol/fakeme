@@ -37,7 +37,11 @@ export const spawnMethods = {
   _spawnEnemy(typeId, opts = {}) {
     const def = ENEMY_TYPES[typeId];
     if (!def) return null;
-    if (this.enemies.length >= CONFIG.spawn.maxEnemies) return null;
+    /* 쓰러지는 중인 몹은 세지 않는다 — 사망 그림이 스폰 상한을 잡아먹으면
+       살아 있는 몹 수가 줄어 밸런스가 바뀐다. */
+    let alive = 0;
+    for (const e of this.enemies) if (!e.dead) alive++;
+    if (alive >= CONFIG.spawn.maxEnemies) return null;
     const p = this.player;
     const t = this.state.t;
     const hpMul = 1 + (t / 60) * 0.5;
@@ -72,6 +76,8 @@ export const spawnMethods = {
       boss: !!def.boss,
       touchCd: rand(0, 0.5),
       hitFlash: 0,
+      /* 그림 타이머 — 판정과 무관 */
+      hurtT: 0, dyingT: 0, deathDur: 0,
       slowPct: 0,
       slowTimer: 0,
       kvx: 0,

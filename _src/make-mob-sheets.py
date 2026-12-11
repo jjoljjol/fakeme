@@ -3,7 +3,7 @@
 
 뮤즈 mob-* 그림(CHARACTER-ROSTER.md §1 역할 몹)을 24x24 도트로 옮긴다.
   · 1종 = 1파일 (assets/sprites/mobs/mob-<name>.png, 120x24)
-  · 5프레임: idle 0-1, walk 2-4 (플레이어·보스와 같은 앵커 규칙)
+  · 9프레임: idle 0-1, walk 2-4, 피격 5, 사망 6-8 (플레이어·보스와 같은 앵커 규칙)
   · 앵커 (12,23) = 두 발(뿌리)이 닿는 점 — 그림자·체력바 위치가 그대로 맞는다.
 
   python3 _src/make-mob-sheets.py
@@ -14,7 +14,7 @@ import json
 import os
 
 W = H = 24
-COLS = 5
+COLS = 9
 
 PALETTE = {
     '.': None,
@@ -191,8 +191,49 @@ MOBS = [
     ('signboard', signboard),
 ]
 
-# 프레임별 (phase, walk)
+# 프레임별 (phase, walk) — 0-4 기존 대기·걷기
 FRAME_PLAN = [(0, False), (1, False), (2, True), (3, True), (4, True)]
+
+
+# ------------------------------------------------- 피격·사망 (기존 그림을 변형)
+def shear(rows, amount, dy=0):
+    """위쪽 줄을 옆으로 밀어 기우는 자세를 만든다. amount = 맨 윗줄이 밀리는 픽셀."""
+    out = [['.'] * W for _ in range(H)]
+    for y in range(H):
+        dx = int(round(amount * (H - 1 - y) / (H - 1)))
+        for x in range(W):
+            ch = rows[y][x]
+            if ch == '.':
+                continue
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < W and 0 <= ny < H:
+                out[ny][nx] = ch
+    return [''.join(r) for r in out]
+
+
+def squeeze(rows, h, dy=0):
+    """세로로 눌러 담는다 — 바닥에 쓰러진 그림. h = 남길 줄 수."""
+    out = [['.'] * W for _ in range(H)]
+    for y in range(h):
+        sy = int(y * H / h)
+        for x in range(W):
+            ch = rows[sy][x]
+            if ch == '.':
+                continue
+            ny = H - h + y + dy
+            if 0 <= ny < H:
+                out[ny][x] = ch
+    return [''.join(r) for r in out]
+
+
+def hurt_frame(base):
+    """5 — 위쪽이 4px 밀리고 1px 내려앉는다. 맞은 자세가 눈에 보이게."""
+    return shear(base, -4, 1)
+
+
+def death_frames(base):
+    """6-8 — 기울다가 주저앉고 바닥에 눕는다."""
+    return [shear(base, 5), squeeze(shear(base, 9), 15), squeeze(base, 6)]
 
 
 def main():
@@ -201,10 +242,11 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     for name, fn in MOBS:
+        base = fn(0, False)
+        plan = [fn(p, w) for p, w in FRAME_PLAN] + [hurt_frame(base)] + death_frames(base)
         sheet = Image.new('RGBA', (W * COLS, H), (0, 0, 0, 0))
         px = sheet.load()
-        for col, (phase, walk) in enumerate(FRAME_PLAN):
-            rows = fn(phase, walk)
+        for col, rows in enumerate(plan):
             assert len(rows) == H, (name, col)
             for y, line in enumerate(rows):
                 assert len(line) == W, (name, col, y, len(line))
@@ -226,13 +268,18 @@ def main():
             'rows': 1,
             'anchor': {'x': 12, 'y': 23},
             'anchorNote': '발밑(뿌리) 중심. 그림자와 체력바가 이 점을 기준으로 놓인다.',
+            'layoutNote': '0-1 대기, 2-4 걷기, 5 피격, 6-8 사망.',
             'frames': [
-                {'name': ('idle_%d' % c) if c < 2 else ('walk_%d' % (c - 2)), 'index': c}
+                {'name': ('idle_%d' % c) if c < 2 else ('walk_%d' % (c - 2)) if c < 5 else ('hurt_0' if c == 5 else 'death_%d' % (c - 6)), 'index': c}
                 for c in range(COLS)
             ],
             'animations': {
-                'idle': {'frames': [0, 1], 'fps': 2},
-                'walk': {'frames': [2, 3, 4], 'fps': 7},
+                'idle': {'frames': [0, 1], 'fps': 2, 'loop': True},
+                'walk': {'frames': [2, 3, 4], 'fps': 7, 'loop': True},
+                'hurt': {'frames': [5], 'fps': 8, 'loop': False, 'hold': 0.1,
+                         'note': '맞은 순간 0.1초만 1프레임.'},
+                'death': {'frames': [6, 7, 8], 'fps': 8.6, 'loop': False, 'seconds': 0.35,
+                          'note': '사망 시 한 번. 끝나면 목록에서 빠진다. 드롭은 죽는 순간 그대로.'},
             },
         }
         with open(os.path.join(out_dir, 'mob-%s.json' % name), 'w', encoding='utf-8') as f:

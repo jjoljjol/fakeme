@@ -138,6 +138,41 @@ def add_outline(rows):
     return [''.join(r) for r in out]
 
 
+BASE = build(BODY, LEGS['stand'], True, 0)
+
+
+def shear(rows, amount, dy=0):
+    """위쪽 줄을 옆으로 밀어 기우는 자세를 만든다."""
+    out = [['.'] * W for _ in range(H)]
+    for y in range(H):
+        dx = int(round(amount * (H - 1 - y) / (H - 1)))
+        for x in range(W):
+            ch = rows[y][x]
+            if ch == '.':
+                continue
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < W and 0 <= ny < H:
+                out[ny][nx] = ch
+    return [''.join(r) for r in out]
+
+
+def squeeze(rows, h, dy=0):
+    """세로로 눌러 담는다 — 바닥에 쓰러진 그림."""
+    out = [['.'] * W for _ in range(H)]
+    for y in range(h):
+        sy = int(y * H / h)
+        for x in range(W):
+            ch = rows[sy][x]
+            if ch == '.':
+                continue
+            ny = H - h + y + dy
+            if 0 <= ny < H:
+                out[ny][x] = ch
+    return [''.join(r) for r in out]
+
+
+# 행 0: 대기·걷기 (0-5) + 예비 (6-7)
+# 행 1: 피격 (8) + 사망 (9-11)
 FRAMES = [
     ('idle_0', build(BODY, LEGS['stand'], True, 0)),
     ('idle_1', build(BODY, LEGS['stand'], True, 1)),
@@ -145,6 +180,12 @@ FRAMES = [
     ('walk_1', build(BODY, LEGS['pass'], True, 1)),
     ('walk_2', build(BODY, LEGS['right'], True, 0)),
     ('walk_3', build(BODY, LEGS['pass'], True, 1)),
+    ('idle_0b', build(BODY, LEGS['stand'], True, 0)),
+    ('idle_1b', build(BODY, LEGS['stand'], True, 1)),
+    ('hurt_0', shear(BASE, -2, -1)),
+    ('death_0', shear(BASE, 5)),
+    ('death_1', squeeze(shear(BASE, 9), 15)),
+    ('death_2', squeeze(BASE, 6)),
 ]
 
 
@@ -153,10 +194,11 @@ def main():
     out_dir = os.path.join(root, 'assets', 'sprites', 'bosses')
     os.makedirs(out_dir, exist_ok=True)
 
-    sheet = Image.new('RGBA', (W * COLS, H), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (W * COLS, H * 2), (0, 0, 0, 0))
     px = sheet.load()
     for i, (name, rows) in enumerate(FRAMES):
         assert len(rows) == H, (name, len(rows))
+        cx, cy = i % COLS, i // COLS
         for y, line in enumerate(rows):
             assert len(line) == W, (name, y, len(line))
             for x, ch in enumerate(line):
@@ -166,7 +208,7 @@ def main():
                 r = int(col[1:3], 16)
                 g = int(col[3:5], 16)
                 b = int(col[5:7], 16)
-                px[i * W + x, y] = (r, g, b, 255)
+                px[cx * W + x, cy * H + y] = (r, g, b, 255)
 
     png = os.path.join(out_dir, 'boss-street-lord.png')
     sheet.save(png)
@@ -177,13 +219,17 @@ def main():
         'frameWidth': W,
         'frameHeight': H,
         'columns': COLS,
-        'rows': 1,
+        'rows': 2,
         'anchor': {'x': 12, 'y': 23},
         'anchorNote': '발밑 중심. 프레임 왼쪽 위가 (0,0)이고 x=12, y=23이 두 발이 닿는 점.',
-        'frames': [{'name': n, 'index': i} for i, (n, _) in enumerate(FRAMES)],
+        'layoutNote': '행 0 = 대기·걷기(0-5) + 예비(6-7), 행 1 = 피격(8)·사망(9-11).',
+        'frames': [{'name': n, 'index': i, 'row': i // COLS, 'col': i % COLS} for i, (n, _) in enumerate(FRAMES)],
         'animations': {
-            'idle': {'frames': [0, 1], 'fps': 3},
-            'walk': {'frames': [2, 3, 4, 5], 'fps': 8},
+            'idle': {'frames': [0, 1], 'fps': 3, 'loop': True},
+            'walk': {'frames': [2, 3, 4, 5], 'fps': 8, 'loop': True},
+            'hurt': {'frames': [8], 'fps': 8, 'loop': False, 'hold': 0.1},
+            'death': {'frames': [9, 10, 11], 'fps': 3.75, 'loop': False, 'seconds': 0.8,
+                      'note': '보스는 조금 길게 0.8초. 끝나면 목록에서 빠진다.'},
         },
     }
     with open(os.path.join(out_dir, 'boss-street-lord.json'), 'w', encoding='utf-8') as f:
@@ -191,7 +237,7 @@ def main():
         f.write('\n')
 
     # 확인용 4배 확대본 (레포에는 넣지 않는다)
-    sheet.resize((W * COLS * 4, H * 4), Image.NEAREST).save('/tmp/boss-sheet-preview.png')
+    sheet.resize((W * COLS * 4, H * 2 * 4), Image.NEAREST).save('/tmp/boss-sheet-preview.png')
     print('saved', png)
 
 

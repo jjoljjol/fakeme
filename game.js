@@ -724,6 +724,8 @@ class Game {
       } else {
         /* 사망 그림 4프레임은 phase가 'dead'가 된 뒤에 재생한다 */
         if (this.state.phase === 'dead') this._updateDeathAnim(dt);
+        /* 보스 처치 뒤에도 몹 사망 그림은 끝까지 재생한다 */
+        else if (this.state.phase === 'victory') this._advanceDying(dt);
         this._render(dt);
       }
     }
@@ -1101,6 +1103,17 @@ class Game {
     /* 사망 그림을 먼저 보여 주고, 다 재생되면 결과 화면을 띄운다 */
     this.player.deathT = 0;
     this._resultShown = false;
+  }
+
+  /* 쓰러지는 중인 몹 — 그림 시간만 흘려보낸다. 공격·이동·피해는 없다.
+     시간이 다 되면 목록에서 뺀다(드롭은 이미 죽는 순간 나왔다). */
+  _advanceDying(dt) {
+    for (const e of this.enemies) {
+      if (!e.dead) continue;
+      e.dyingT = (e.dyingT || 0) + dt;
+      e.hitFlash = Math.max(0, e.hitFlash - dt);
+    }
+    this.enemies = this.enemies.filter((e) => !e.dead || (e.dyingT || 0) < (e.deathDur || 0.35));
   }
 
   _updateDeathAnim(dt) {
@@ -1944,7 +1957,8 @@ class Game {
         if (e.hitFlash > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = Math.min(0.6, e.hitFlash * 4);
+          /* 피격 프레임 위에 얹히므로 조금 낮춰 자세가 보이게 한다 */
+          ctx.globalAlpha = Math.min(0.45, e.hitFlash * 4);
           this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, x, foot, sheetScale, { flip });
           ctx.restore();
         }
@@ -1957,7 +1971,7 @@ class Game {
       } else {
         this._drawSprite(ctx, e.sprite, x, y, scale, { flip }, ST, footDy);
       }
-      if (e.elite || e.boss) {
+      if ((e.elite || e.boss) && !e.dead) {
         const bw = e.r * 2 * s;
         /* 체력바는 머리 위 — 시트로 그렸으면 그림 높이에서 계산한다 */
         const barY = sheetDrawn ? foot - 24 * sheetScale - 20 * s : y - (e.r + 18) * s;
@@ -1974,10 +1988,19 @@ class Game {
   _sheetFrame(e, sheetName) {
     const sh = this.sprites.sheet(sheetName);
     if (!sh || !sh.ready || !sh.meta) return -1;
+    const A = sh.meta.animations;
+    /* 죽는 중 — 사망 3프레임을 한 번 재생한다. 끝나면 목록에서 빠진다. */
+    if (e.dead && A.death) {
+      const a = A.death;
+      const k = Math.min(0.999, (e.dyingT || 0) / (a.seconds || 0.35));
+      return a.frames[Math.floor(k * a.frames.length)];
+    }
+    /* 맞은 순간 — 피격 1프레임 */
+    if (e.hurtT > 0 && A.hurt) return A.hurt.frames[0];
     const moved = Math.hypot(e.x - (e._drawX ?? e.x), e.y - (e._drawY ?? e.y)) > 0.05;
     e._drawX = e.x;
     e._drawY = e.y;
-    const anim = moved ? sh.meta.animations.walk : sh.meta.animations.idle;
+    const anim = moved ? A.walk : A.idle;
     const n = anim.frames.length;
     return anim.frames[Math.floor(this._animT * anim.fps) % n];
   }
