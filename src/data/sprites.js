@@ -464,9 +464,9 @@ export class SpriteBank {
 
   /* 시트 프레임을 발밑 앵커가 (cx, cy)에 오도록 그린다.
      stretch는 세로 늘림(가짜 3D에서 돌아설 때 납작해 보이지 않게).
-     tilt는 정수 단계(-2..2). 줄마다 정수 픽셀만큼 옆으로 밀어 기울인다.
-       소수 변환을 쓰지 않으므로 도트가 뭉개지지 않는다. */
-  drawSheetFrame(ctx, name, index, cx, cy, scale, { flip = false, alpha = 1, stretch = 1, tilt = 0 } = {}) {
+     소수 변환을 쓰지 않으므로 도트가 뭉개지지 않는다. */
+  /* 기울임(tilt)은 없다 — 몸이 옆으로 밀리면 어색하다. */
+  drawSheetFrame(ctx, name, index, cx, cy, scale, { flip = false, alpha = 1, stretch = 1 } = {}) {
     const sh = this._sheets.get(name);
     if (!sh || !sh.ready) return false;
     const img = sh.frames[index];
@@ -482,28 +482,6 @@ export class SpriteBank {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = alpha;
-    if (tilt) {
-      /* 줄마다 정수 픽셀만큼 민다. tilt=2면 꼭대기가 발밑보다 2px*scale만큼 밀린다.
-         소수 shear를 쓰지 않는다. */
-      const step = img.height > 0 ? (tilt * scale) / img.height : 0;
-      if (flip) {
-        ctx.translate(cxR, 0);
-        ctx.scale(-1, 1);
-        for (let r = 0; r < img.height; r++) {
-          const dy = topR + r * scale;
-          const dx = Math.round(-(cx - left) + step * (img.height - 1 - r));
-          ctx.drawImage(img, 0, r, img.width, 1, dx, dy, w, scale);
-        }
-      } else {
-        for (let r = 0; r < img.height; r++) {
-          const dy = topR + r * scale;
-          const dx = Math.round(left + step * (img.height - 1 - r));
-          ctx.drawImage(img, 0, r, img.width, 1, dx, dy, w, scale);
-        }
-      }
-      ctx.restore();
-      return true;
-    }
     if (stretch !== 1) {
       ctx.translate(cxR, cy);
       ctx.scale(1, stretch);
