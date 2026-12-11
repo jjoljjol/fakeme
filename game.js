@@ -32,6 +32,7 @@ import { enemyMethods } from './src/sim/enemies.js';
 import { pickupMethods } from './src/sim/pickups.js';
 import { createView, PERSPECTIVE } from './src/render/camera.js';
 import { STREET } from './src/core/street.js';
+import { createPost, POST } from './src/render/post.js';
 
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -65,6 +66,9 @@ function mulberry32(seed) {
 class Game {
   constructor() {
     this.sprites = new SpriteBank();
+    /* 화면 후처리 (블룸·색보정·비네트·거리 흐림) — 게임 판정에는 관여하지 않는다 */
+    this.post = createPost();
+    this.postCfg = POST;
     this.playerId = createPlayerId();
     this.dom = {};
     this.state = {
@@ -1209,6 +1213,8 @@ class Game {
     this._drawFog(ctx, W, H, view);
     this._drawAmbient(ctx, W, H);
     this._drawVignette(ctx, W, H);
+    /* 후처리는 마지막에 한 번 — 이미 그려진 화면 위에만 얹는다 */
+    this.post.frame(ctx, c, W, H, { dead: this.state.phase === 'dead' });
   }
 
   /* 하늘 + 원경 스카이라인 (층마다 다른 시차, 옆면에 조명) */
@@ -1917,16 +1923,17 @@ class Game {
     }
   }
 
+  /* 피격 순간의 붉은 테두리 섬광 (비네트 자체는 후처리 POST가 한다) */
   _drawVignette(ctx, W, H) {
-    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(27,35,48,0.14)');
+    if (this.flash <= 0) return;
+    const a = this.flash * (POST.hitFlash || 0);
+    if (a <= 0) return;
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.66);
+    g.addColorStop(0, 'rgba(255,77,109,0)');
+    g.addColorStop(0.6, `rgba(255,40,80,${a * 0.35})`);
+    g.addColorStop(1, `rgba(255,20,60,${a})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    if (this.flash > 0) {
-      ctx.fillStyle = `rgba(255,77,109,${this.flash * 0.18})`;
-      ctx.fillRect(0, 0, W, H);
-    }
   }
 
   /* ------------------------------------------------------------ debug API */
