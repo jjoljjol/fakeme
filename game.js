@@ -91,19 +91,17 @@ function mulberry32(seed) {
   };
 }
 
-/* 플레이어 캐릭터 시트 스위치 — POST처럼 한 곳에서 켜고 끈다.
-   지금은 꺼짐: 플레이어는 예전 정적 그림(hero_cutter)으로 나온다.
-   뮤즈가 사람형 클래스 그림을 주면 아래 세 줄만 바꾸면 된다. */
-const PLAYER_SHEET = {
-  enabled: true,
-  name: 'player-class',
-  png: 'assets/sprites/characters/player-class.png',
-  json: 'assets/sprites/characters/player-class.json',
+/* 플레이어 그림 — 무기마다 그림이 다르다 (뮤즈 masters-24, 24×24 정본).
+   같은 사람이고 무기만 다르다. 크기는 지금 캐릭터와 비슷하게 유지한다:
+   지금 캐릭터는 24px × 2배이며, 새 그림도 그렇게 그린다. */
+const PLAYER_SHEETS = {
+  neon_cutter: { name: 'player-neon-cutter', png: 'assets/sprites/characters/player-neon-cutter.png', json: 'assets/sprites/characters/player-neon-cutter.json' },
+  signal_bow: { name: 'player-signal-bow', png: 'assets/sprites/characters/player-signal-bow.png', json: 'assets/sprites/characters/player-signal-bow.json' },
+  arc_bat: { name: 'player-arc-bat', png: 'assets/sprites/characters/player-arc-bat.png', json: 'assets/sprites/characters/player-arc-bat.json' },
+  pulse_knuckle: { name: 'player-pulse-knuckle', png: 'assets/sprites/characters/player-pulse-knuckle.png', json: 'assets/sprites/characters/player-pulse-knuckle.json' },
 };
-
-/* 무기 레이어 시트 — 1행 = 무기 1종, 6프레임(몸 시트와 같은 순서).
-   몸 시트와 같은 앵커·같은 프레임으로 그리고, 손바닥 픽셀에 손잡이를 맞춰 두어
-   걷기·대기 어느 프레임에서도 손에서 떨어지지 않는다. */
+const PLAYER_SHEET = { ...PLAYER_SHEETS.neon_cutter, enabled: true };
+/* 무기 레이어는 새 그림에 무기가 이미 들어가 있어 쓰지 않는다. */
 const WEAPON_SHEET = { name: 'weapons', perRow: 16 };
 const WEAPON_ROWS = { neon_cutter: 0, signal_bow: 1, arc_bat: 2, pulse_knuckle: 3 };
 
@@ -130,12 +128,13 @@ const MOB_SHEETS = {
   mob_ogre: { name: 'mob-building', scale: 3 },         // 벽(엘리트 — 같은 시트를 키워서)
 };
 
-/* 보스 시트 — boss_warden(심연의 파수꾼) 그리기에만 쓴다.
-   크기는 정수 배율. 플레이어(16×16 × 3 = 48px)의 2배가 되도록 24px × 4 = 96px. */
+/* 보스 시트 — 지금 보스(심연의 파수꾼)만 새 그림으로 그린다.
+   다른 보스 그림 5종도 폴더에 넣어 두었다. 나중에 보스가 늘면 여기서 고른다. */
 const BOSS_SHEET = {
-  name: 'boss-street-lord',
+  name: 'boss-apartment',
   scale: 4,
 };
+const BOSS_SHEETS = ['boss-traffic-light', 'boss-building', 'boss-street-tree', 'boss-signboard', 'boss-apartment'];
 
 /* =========================================================================
  * Game
@@ -152,7 +151,9 @@ class Game {
        꺼져 있으면 예전 정적 매트릭스(hero_cutter)로 그린다. 켜져 있을 때만 읽는다
        (꺼진 파일을 읽으면 404가 콘솔에 남는다). */
     if (PLAYER_SHEET.enabled) {
-      this.sprites.loadSheet(PLAYER_SHEET.name, PLAYER_SHEET.png, PLAYER_SHEET.json);
+      for (const cfg of Object.values(PLAYER_SHEETS)) {
+        this.sprites.loadSheet(cfg.name, cfg.png, cfg.json);
+      }
     }
     /* 몹 레이어 — 실패하면 정적 매트릭스(지금 도형)로 폴백 */
     for (const cfg of new Set(Object.values(MOB_SHEETS).map((m) => m.name))) {
@@ -175,11 +176,13 @@ class Game {
       'assets/sprites/characters/weapons.json',
     );
     /* 보스 시트 — boss_warden을 그릴 때 쓴다. 수치·판정은 건드리지 않는다 */
-    this.sprites.loadSheet(
-      BOSS_SHEET.name,
-      'assets/sprites/bosses/boss-street-lord.png',
-      'assets/sprites/bosses/boss-street-lord.json',
-    );
+    for (const bossName of BOSS_SHEETS) {
+      this.sprites.loadSheet(
+        bossName,
+        `assets/sprites/bosses/${bossName}.png`,
+        `assets/sprites/bosses/${bossName}.json`,
+      );
+    }
     this.playerId = createPlayerId();
     this.dom = {};
     this.state = {
@@ -520,6 +523,19 @@ class Game {
   /* 시작 화면을 열 때마다 마지막 선택을 되살린다 — 바로 시작할 수 있게. */
   _initStartScreen() {
     this._renderWeaponCards();
+    /* 새 플레이어 그림은 비동기로 도착한다. 도착하면 카드 그림도 그때 다시 그린다.
+       로드가 안 끝난 동안에는 옛 정적 그림을 보여 주고, 실패하면 그대로 둔다. */
+    for (const cfg of Object.values(PLAYER_SHEETS)) {
+      const entry = this.sprites.sheet(cfg.name);
+      if (entry && !entry.ready && !entry.failed) {
+        const poll = setInterval(() => {
+          if (entry.ready || entry.failed) {
+            clearInterval(poll);
+            if (entry.ready) this._renderWeaponCards();
+          }
+        }, 100);
+      }
+    }
     const saved = this._loadStartChoice();
     if (saved) {
       if (saved.weaponId) this.startChoice.weaponId = saved.weaponId;
@@ -661,7 +677,18 @@ class Game {
         <div class="weapon-card__desc">${w.desc.ko}</div>
         <div class="weapon-card__cta">이 클래스 선택</div>`;
       const canvas = card.querySelector('canvas');
-      this._paintSpriteTo(canvas, w.sprite, 4);
+      const playerCfg = PLAYER_SHEETS[id];
+      const sheetEntry = playerCfg ? this.sprites.sheet(playerCfg.name) : null;
+      if (sheetEntry && sheetEntry.ready && sheetEntry.frames[0]) {
+        const src = sheetEntry.frames[0];
+        canvas.width = src.width * 4;
+        canvas.height = src.height * 4;
+        const cctx = canvas.getContext('2d');
+        cctx.imageSmoothingEnabled = false;
+        cctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+      } else {
+        this._paintSpriteTo(canvas, w.sprite, 4);
+      }
       card.addEventListener('click', () => this._selectClass(id));
       grid.appendChild(card);
     }
@@ -2290,12 +2317,13 @@ class Game {
     const flip = Math.cos(p.facing) < -0.15;
     /* 시트 스위치가 켜졌고 시트가 준비됐으면 그걸 쓴다. 앵커(발밑)를 그림자 바로 위에 맞춘다.
        스위치가 꺼졌거나·준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
-    const sheet = PLAYER_SHEET.enabled ? this.sprites.sheet(PLAYER_SHEET.name) : null;
+    const playerCfg = PLAYER_SHEETS[p.weaponId] || PLAYER_SHEET;
+    const sheet = this.sprites.sheet(playerCfg.name);
     let drew = false;
     let frameIdx = 0;
     if (sheet && sheet.ready) {
       frameIdx = this._playerFrame(p, sheet.meta.animations);
-      drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, frameIdx, x, anchorY, 2 * s, { flip, stretch: ST });
+      drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, x, anchorY, 2 * s, { flip, stretch: ST });
     }
     if (!drew) {
       /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
@@ -2309,13 +2337,7 @@ class Game {
           x, anchorY, 2 * s, { flip, stretch: ST },
         );
       }
-      /* 몸 다음에 무기. 같은 앵커·같은 프레임이라 손에 붙어 있다.
-         shot이 실패하면 drawSheetFrame이 false를 돌려주고 몸만 남는다. */
-      const row = WEAPON_ROWS[p.weaponId] ?? 0;
-      this.sprites.drawSheetFrame(
-        ctx, WEAPON_SHEET.name, row * WEAPON_SHEET.perRow + frameIdx,
-        x, anchorY, 2 * s, { flip, stretch: ST },
-      );
+      /* 새 그림에는 무기가 이미 들어 있다. 옛 무기 층은 그리지 않는다. */
     }
 
     if (p.overclock > 0) {

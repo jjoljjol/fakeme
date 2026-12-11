@@ -1,0 +1,48 @@
+{
+  "name": "boss-signboard",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 1,
+  "rows": 1,
+  "anchor": {
+    "x": 11,
+    "y": 22
+  },
+  "frames": [
+    {
+      "name": "f0",
+      "index": 0
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "hurt": {
+      "frames": [
+        0
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "death": {
+      "frames": [
+        0
+      ],
+      "fps": 8,
+      "loop": false,
+      "seconds": 0.35
+    }
+  }
+}

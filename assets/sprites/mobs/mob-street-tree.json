@@ -1,91 +1,48 @@
 {
   "name": "mob-street-tree",
-  "source": "docs/character-designs/ (muse mob-* — CHARACTER-ROSTER §1)",
   "frameWidth": 24,
   "frameHeight": 24,
-  "columns": 9,
+  "columns": 1,
   "rows": 1,
   "anchor": {
-    "x": 12,
+    "x": 11,
     "y": 23
   },
-  "anchorNote": "발밑(뿌리) 중심. 그림자와 체력바가 이 점을 기준으로 놓인다.",
-  "layoutNote": "0-1 대기, 2-4 걷기, 5 피격, 6-8 사망.",
   "frames": [
     {
-      "name": "idle_0",
+      "name": "f0",
       "index": 0
-    },
-    {
-      "name": "idle_1",
-      "index": 1
-    },
-    {
-      "name": "walk_0",
-      "index": 2
-    },
-    {
-      "name": "walk_1",
-      "index": 3
-    },
-    {
-      "name": "walk_2",
-      "index": 4
-    },
-    {
-      "name": "hurt_0",
-      "index": 5
-    },
-    {
-      "name": "death_0",
-      "index": 6
-    },
-    {
-      "name": "death_1",
-      "index": 7
-    },
-    {
-      "name": "death_2",
-      "index": 8
     }
   ],
   "animations": {
     "idle": {
       "frames": [
-        0,
-        1
+        0
       ],
-      "fps": 2,
+      "fps": 1,
       "loop": true
     },
     "walk": {
       "frames": [
-        2,
-        3,
-        4
+        0
       ],
-      "fps": 7,
+      "fps": 1,
       "loop": true
     },
     "hurt": {
       "frames": [
-        5
+        0
       ],
       "fps": 8,
-      "loop": false,
-      "hold": 0.1,
-      "note": "맞은 순간 0.1초만 1프레임."
+      "loop": false
     },
     "death": {
       "frames": [
-        6,
-        7,
-        8
+        0
       ],
-      "fps": 8.6,
+      "fps": 8,
       "loop": false,
-      "seconds": 0.35,
-      "note": "사망 시 한 번. 끝나면 목록에서 빠진다. 드롭은 죽는 순간 그대로."
+      "seconds": 0.35
     }
   }
 }
