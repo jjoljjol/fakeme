@@ -102,6 +102,7 @@ export const combatMethods = {
     const angle = this._aimAngle();
     p.facing = angle;
     let hits = 0;
+    if (this.sound) this.sound.attack(p.weaponId);
 
     if (w.id === 'signal_bow') {
       const n = stats.projectiles;
@@ -240,6 +241,7 @@ export const combatMethods = {
     }
     this.shake = Math.min(10, this.shake + 3);
     this.flash = 1;
+    if (this.sound) this.sound.playerHit();
     this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 18, r1: 46, t: 0, dur: 0.25, color: '#dc2626' });
     this._text(p.x, p.y - 30, `-${Math.round(dmg)}`, '#d61f3d');
     if (p.hp <= 0) this._onDeath();
@@ -257,9 +259,11 @@ export const combatMethods = {
     }
     if (stun) e.slowPct = Math.max(e.slowPct, 0.9), e.slowTimer = Math.max(e.slowTimer, stun);
     this._text(e.x + rand(-6, 6), e.y - e.r - 4, `${Math.round(amount)}`, e.elite ? '#92400e' : '#1b2330', e.elite ? 15 : 12);
+    if (this.sound) this.sound.mobHit();
     if (e.hp <= 0) this._killEnemy(e);
   },
   _killEnemy(e) {
+    if (this.sound) this.sound.mobDie();
     e.dead = true;
     /* 그림만 — 사망 3프레임을 재생한 뒤 목록에서 빠진다.
        드롭·보상은 지금처럼 죽는 순간 바로 나온다. */

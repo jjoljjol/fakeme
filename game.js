@@ -1346,6 +1346,7 @@ class Game {
 
   /* ------------------------------------------------------------- 사망/결과 */
   _onDeath() {
+    if (this.sound) this.sound.gameOver();
     this.state.phase = 'dead';
     this.state.pausedByScouter = false;
     if (this.scouterApi) this.scouterApi.stop();
@@ -1376,6 +1377,7 @@ class Game {
   }
 
   _onVictory() {
+    if (this.sound) this.sound.victory();
     this.state.phase = 'victory';
     if (this.scouterApi) this.scouterApi.stop();
     this._banner('차원의 문이 닫혔다', '심연의 파수꾼 처치 — 프로토타입 클리어', 4000);
@@ -1414,6 +1416,7 @@ class Game {
     this._hideModals();
     this.scouter.setVisible(true);
     this.scouter.resize(true);
+    if (this.sound) this.sound.lensOn();
 
     /* ★ 온디맨드 카메라 : 스카우터 모드에 진입한 순간에만 스트림을 켠다. */
     if (this.state.mode === 'camera' && this.camera) {
@@ -1448,6 +1451,7 @@ class Game {
   }
 
   closeScouter() {
+    if (this.sound) this.sound.lensOff();
     this.scouter.setVisible(false);
     /* 전투로 복귀하는 즉시 카메라 스트림을 종료한다. */
     if (this.camera && this.camera.running) this.camera.stop();
