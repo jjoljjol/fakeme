@@ -67,7 +67,6 @@ export const skillMethods = {
           }
         }
         this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: def.radius, t: 0, dur: 0.45, color: '#2563eb' });
-        this.shake = Math.min(6, this.shake + 2);
         break;
       case 'shield':
         p.shield = Math.max(p.shield, def.shield * power);
@@ -160,7 +159,6 @@ export const skillMethods = {
         s.fired = true;
         this._damageCircle(s.x, s.y, s.r, s.damage, 260);
         this._effect({ kind: 'strike', x: s.x, y: s.y, r0: 10, r1: s.r, t: 0, dur: 0.45, color: '#ea580c' });
-        this.shake = Math.min(9, this.shake + 4);
       }
       if (s.t > s.delay + 0.6) s.dead = true;
     }

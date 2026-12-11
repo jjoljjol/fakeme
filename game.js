@@ -31,6 +31,7 @@ import { skillMethods } from './src/sim/skills.js';
 import { enemyMethods } from './src/sim/enemies.js';
 import { pickupMethods } from './src/sim/pickups.js';
 import { createView, PERSPECTIVE } from './src/render/camera.js';
+import { CAMERA, createCam, stepCam } from './src/render/cameraRig.js';
 import { STREET } from './src/core/street.js';
 import { createPost, POST } from './src/render/post.js';
 
@@ -197,6 +198,8 @@ class Game {
     this.paused = false;
     this.shake = 0;
     this.flash = 0;
+    /* 화면 카메라 연출 상태(추적·앞당김·줌). 수치는 src/render/cameraRig.js */
+    this.camRig = null;
     this.debugInvincible = false;
     this._spotPolling = false;
     this._started = false;
@@ -593,6 +596,7 @@ class Game {
     this._pollSecretSpots();
     this.input.reset();
     this.shake = 0;
+    this.camRig = null;   // 새 판은 플레이어에 딱 붙여 시작한다
 
     this._spawnInitialWave();
     this._toast(`${LORE.lens.ko} ON — ${LORE.lensOn.ko}`, 'lens', 4200);
@@ -919,7 +923,7 @@ class Game {
       this._saveProgress();
     }
 
-    this.shake = Math.max(0, this.shake - dt * 6);
+    this.shake = Math.max(0, this.shake - dt * CAMERA.shakeDecay);
     this.flash = Math.max(0, this.flash - dt * 4);
   }
 
@@ -1305,10 +1309,17 @@ class Game {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    const shakeX = (Math.random() - 0.5) * this.shake * 2;
-    const shakeY = (Math.random() - 0.5) * this.shake * 2;
+    /* 카메라 연출 — 플레이어를 조금 늦게 따라가고 진행 방향으로 살짝 앞당긴다.
+       보스가 살아 있으면 5% 멀어진다. 판정은 월드 좌표 그대로다. */
+    const bossOn = this.enemies.some((e) => e.boss && !e.dead);
+    if (!this.camRig) this.camRig = createCam(this.player, bossOn);
+    stepCam(this.camRig, this.player, dt || 0, W, bossOn);
+    /* 흔들림 — 큰 피해에만. 그리기 변환만 흔들고 월드 좌표는 건드리지 않는다 */
+    const sh = Math.min(CAMERA.shakeMax, this.shake);
+    const shakeX = (Math.random() - 0.5) * sh * 2;
+    const shakeY = (Math.random() - 0.5) * sh * 2;
     /* 가짜 3D: 월드 좌표를 눕힌 지면에 투영한다 (src/render/camera.js) */
-    const view = createView(this.player.x + shakeX, this.player.y + shakeY, W, H);
+    const view = createView(this.camRig.x + shakeX, this.camRig.y + shakeY, W, H, this.camRig.zoom);
 
     this._drawSky(ctx, W, H, view);
     this._drawGround(ctx, W, H, view);

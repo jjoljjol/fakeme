@@ -64,22 +64,24 @@ const lerp = (a, b, t) => a + (b - a) * t;
  *   groundTop   지면이 시작하는 화면 y (= horizonY)
  *   worldTop/Bottom/Left/Right  화면에 보이는 월드 범위
  */
-export function createView(camX, camY, W, H) {
+export function createView(camX, camY, W, H, zoom = 1) {
   const P = PERSPECTIVE;
   const horizonY = H * P.horizon;
   const anchorY = H * P.anchor;
   const vpx = W * P.vanishX;
   const D0 = P.depthNear;
   const p = P.persp;
+  /* 줌은 소실점(horizonY)을 중심으로 줄인다 — 지평선은 제자리, 지면만 멀어진다 */
+  const z = zoom > 0 ? zoom : 1;
 
   /* 카메라 평면에서의 거리 비. 플레이어 평면에서 1, 멀수록 0에 가깝다 */
   const kOf = (wy) => {
-    const z = Math.max(80, D0 + (camY - wy));
-    return Math.pow(D0 / z, p);
+    const d = Math.max(80, D0 + (camY - wy));
+    return Math.pow(D0 / d, p);
   };
-  const py = (wy) => horizonY + (anchorY - horizonY) * kOf(wy);
-  const px = (wx, wy) => vpx + (wx - camX) * kOf(wy);
-  const scale = (wy) => clamp(kOf(wy), P.scaleMin, P.scaleMax) * P.spriteScale;
+  const py = (wy) => horizonY + (anchorY - horizonY) * kOf(wy) * z;
+  const px = (wx, wy) => vpx + (wx - camX) * kOf(wy) * z;
+  const scale = (wy) => clamp(kOf(wy), P.scaleMin, P.scaleMax) * P.spriteScale * z;
   const depth = (wy) => clamp01((py(wy) - horizonY) / (H - horizonY));
 
   /* 화면 아래 끝에 해당하는 월드 y (k = (H-horizon)/(anchor-horizon)) */
@@ -88,7 +90,7 @@ export function createView(camX, camY, W, H) {
   const worldBottom = camY + (D0 - zBottom);
 
   return {
-    W, H, P, camX, camY, groundTop: horizonY, horizonY, anchorY, vpx,
+    W, H, P, camX, camY, zoom: z, groundTop: horizonY, horizonY, anchorY, vpx,
     depth, scale, px, py,
     worldTop: camY - 4000,
     worldBottom,

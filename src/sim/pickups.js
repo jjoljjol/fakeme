@@ -134,7 +134,6 @@ export const pickupMethods = {
       p.hp = Math.min(p.maxHp, p.hp + 30);
       this._banner('각 성', `스킬 슬롯 ${CONFIG.skillSlots.base} → ${p.slotCap} 확장 · 기본 공격 피해 +10%`, 3600);
       this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 16, r1: 180, t: 0, dur: 0.7, color: '#d97706' });
-      this.shake = 5;
       this._buildSkillSlots();
       this._toast('평행세계의 힘이 깨어났습니다', 'lens', 3200);
     } else {

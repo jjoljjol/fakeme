@@ -145,7 +145,7 @@ export const combatMethods = {
           angle, t: 0, dur: 0.28, color: '#7c3aed', edge: '#c4b5fd',
         });
       }
-      this.shake = Math.min(6, this.shake + 1.6);
+      /* 화면 흔들림은 큰 피해(플레이어 피격)에만 쓴다 — 평타는 뺀다 */
       this._gainWeaponProf(1, hits);
       return;
     }

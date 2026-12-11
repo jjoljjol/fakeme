@@ -115,7 +115,7 @@ export const spawnMethods = {
       const e = this._spawnEnemy('abyss_warden', { ring: 420 });
       if (e) {
         this._banner('심연의 파수꾼 강림', '평행세계의 문이 열렸다. 5분을 버텨낸 자에게 시험을 준다.', 3600);
-        this.shake = 8;
+        /* 흔들림 대신 카메라가 5% 멀어진다(src/render/cameraRig.js) */
       }
     }
   },
