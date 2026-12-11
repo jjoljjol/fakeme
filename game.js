@@ -2135,17 +2135,25 @@ class Game {
       if (x < -80 || x > W + 80 || y < view.groundTop - 120 || y > H + 80) continue;
       const scale = (scaleMap[e.sprite] || 2) * s;
       const foot = y + (e.sprite === 'boss_warden' ? 46 : 22) * s;
-      /* 접지 그림자 — 빛 반대(우하단)로 길게, 발밑에 진하게 */
-      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      /* 몹 정수 움직임: 그림자는 foot에 고정하고 몸만 민다. 보스는 더 느리게. */
+      const ePhase = ((e.bob || 0) / (Math.PI * 2)) % 1;
+      const em = enemyMotion({
+        t: this._animT, phase: ePhase, moving: true,
+        boss: !!e.boss || e.sprite === 'boss_warden', dead: !!e.dead,
+      });
+      /* 접지 그림자 — 빛 반대(우하단)로 길게, 발밑에 진하게.
+         뜬 만큼(lift) 작게·연하게. 그림자는 foot에 고정해 둔다. */
+      const shShrink = em.lift ? 1 : 0;
+      ctx.fillStyle = em.lift ? 'rgba(0,0,0,0.11)' : 'rgba(0,0,0,0.16)';
       ctx.beginPath();
-      ctx.ellipse(x + -view.P.light.x * SH.len * s, foot + -view.P.light.y * SH.len * s * 0.4, 20 * scale * 0.5, 6 * scale * 0.5, 0, 0, TAU);
+      ctx.ellipse(x + -view.P.light.x * SH.len * s, foot + -view.P.light.y * SH.len * s * 0.4, Math.max(2, 20 * scale * 0.5 - shShrink), Math.max(1, 6 * scale * 0.5 - shShrink), 0, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fillStyle = em.lift ? 'rgba(0,0,0,0.23)' : 'rgba(0,0,0,0.34)';
       ctx.beginPath();
-      ctx.ellipse(x + 2 * s, foot, 13 * scale * 0.5, 4 * scale * 0.5, 0, 0, TAU);
+      ctx.ellipse(x + 2 * s, foot, Math.max(2, 13 * scale * 0.5 - shShrink), Math.max(1, 4 * scale * 0.5 - shShrink), 0, 0, TAU);
       ctx.fill();
       /* 접지 음영 — 발이 바닥에 닿는 얇은 선 */
-      ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
+      ctx.fillStyle = `rgba(0,0,0,${em.lift ? view.P.contact * 0.65 : view.P.contact})`;
       ctx.fillRect(x - 7 * scale * 0.5, foot - 1, 14 * scale * 0.5, 2);
       /* 몹 가로수는 배경 나무와 헷갈리지 않게 뒤에 어두운 후광을 깐다.
          그림만 — 판정·크기·그리기 순서는 그대로다. */
@@ -2157,12 +2165,6 @@ class Game {
       }
       const flip = this.player.x < e.x;
       const footDy = foot - y;
-      /* 몹 정수 움직임: 그림자는 foot에 고정하고 몸만 민다. 보스는 더 느리게. */
-      const ePhase = ((e.bob || 0) / (Math.PI * 2)) % 1;
-      const em = enemyMotion({
-        t: this._animT, phase: ePhase, moving: true,
-        boss: !!e.boss || e.sprite === 'boss_warden', dead: !!e.dead,
-      });
       const mx = Math.round(x + em.dx);
       const mfoot = Math.round(foot + em.dy);
       const my = y + em.dy;
@@ -2301,25 +2303,6 @@ class Game {
     const ST = view.P.stretch;
     const SH = view.P.shadow;
 
-    /* 접지 그림자 — 빛은 좌상단, 그림자는 우하단. 본은 항상 발밑(앵커)에 붙인다. */
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
-    ctx.beginPath();
-    ctx.ellipse(x + -view.P.light.x * SH.len * s, anchorY + -view.P.light.y * SH.len * s * 0.4, 22 * s, 6 * s, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
-    ctx.beginPath(); ctx.ellipse(x + 2 * s, anchorY, 14 * s, 4 * s, 0, 0, TAU); ctx.fill();
-    /* 접지 음영 — 발이 바닥에 닿는 얇은 선 */
-    ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
-    ctx.fillRect(x - 8 * s, anchorY - 1, 16 * s, 2);
-
-
-
-    /* 보호막 표식 — 원은 그리지 않는다. 머리 위에 작은 사각 표식만 둔다. */
-    if (p.shield > 0) {
-      ctx.fillStyle = 'rgba(8,145,178,0.9)';
-      ctx.fillRect(Math.round(x - 2 * s), Math.round(y - 30 * s), Math.round(4 * s), Math.round(4 * s));
-    }
-
     const flip = Math.cos(p.facing) < -0.15;
     /* 정수 픽셀 움직임. 그림자·발밑 점(anchorY)은 그대로 두고 몸만 민다.
        dx·dy·tilt는 화면 픽셀 단위 정수다. 크기는 바꾸지 않는다. */
@@ -2330,6 +2313,27 @@ class Game {
     const mdx = mo.dx;
     const mdy = mo.dy;
     const mflip = flip;
+
+    /* 접지 그림자 — 빛은 좌상단, 그림자는 우하단. 본은 항상 발밑(앵커)에 붙인다.
+       몸이 뜬 만큼(lift) 그림자를 1~2px 작게·연하게 해서 붕 뜬 느낌을 살린다.
+       그림자는 전에 있던 타원을 그대로 쓰고 반지름과 알파만 줄인다. */
+    const shShrink = mo.lift ? 1 : 0;
+    ctx.fillStyle = mo.lift ? 'rgba(0,0,0,0.11)' : 'rgba(0,0,0,0.16)';
+    ctx.beginPath();
+    ctx.ellipse(x + -view.P.light.x * SH.len * s, anchorY + -view.P.light.y * SH.len * s * 0.4, Math.max(2, 22 * s - shShrink), Math.max(1, 6 * s - shShrink), 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = mo.lift ? 'rgba(0,0,0,0.26)' : 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(x + 2 * s, anchorY, Math.max(2, 14 * s - shShrink), Math.max(1, 4 * s - shShrink), 0, 0, TAU); ctx.fill();
+    /* 접지 음영 — 발이 바닥에 닿는 얇은 선. 뜬만큼 연하게. */
+    ctx.fillStyle = `rgba(0,0,0,${mo.lift ? view.P.contact * 0.65 : view.P.contact})`;
+    ctx.fillRect(x - 8 * s, anchorY - 1, 16 * s, 2);
+
+    /* 보호막 표식 — 원은 그리지 않는다. 머리 위에 작은 사각 표식만 둔다. */
+    if (p.shield > 0) {
+      ctx.fillStyle = 'rgba(8,145,178,0.9)';
+      ctx.fillRect(Math.round(x - 2 * s), Math.round(y - 30 * s), Math.round(4 * s), Math.round(4 * s));
+    }
+
     /* 머리 외형도 몸과 같이 움직이게 같은 오프셋을 쓴다. */
     const mx = Math.round(x + mdx);
     const manchorY = Math.round(anchorY + mdy);
