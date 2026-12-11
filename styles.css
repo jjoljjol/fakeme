@@ -522,6 +522,10 @@ button { font-family: inherit; }
 .radar { width: 96px; height: 96px; image-rendering: pixelated; background: rgba(255, 255, 255, 0.55); border-radius: 50%; }
 .hud-nearby { font: 700 9px var(--mono); color: #334155; line-height: 1.35; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
 .hud-nearby b { color: var(--cyan-dim); }
+/* 원형 레이더 패널 — 차원 렌즈가 켜졌을 때만 보인다. 꺼지면 자리까지 사라진다(display 공간 없음). */
+.hud-radar { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; opacity: 0; transition: opacity 0.15s steps(3); pointer-events: none; }
+.hud-radar.on { opacity: 1; }
+.hud-radar[hidden] { display: none; }
 
 .hud-prof {
   display: flex;

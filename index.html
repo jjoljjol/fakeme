@@ -147,8 +147,10 @@
             <span id="timeText">00:00</span>
             <span class="hud-kill">KILL <b id="killText">0</b></span>
           </div>
-          <canvas id="radarCanvas" class="radar" width="96" height="96"></canvas>
-          <div class="hud-nearby">주변 <b id="nearbyCount">0</b> · <span id="riftHint">…</span></div>
+          <div id="hudRadar" class="hud-radar" hidden>
+            <canvas id="radarCanvas" class="radar" width="96" height="96"></canvas>
+            <div class="hud-nearby">주변 <b id="nearbyCount">0</b> · <span id="riftHint">…</span></div>
+          </div>
         </div>
       </div>
 

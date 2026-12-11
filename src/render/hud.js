@@ -50,10 +50,30 @@ export const hudMethods = {
       wrap.appendChild(btn);
     }
   },
+  /* 원형 레이더는 차원 렌즈가 켜졌을 때만 보인다. 렌즈가 꺼지면 패널 전체를 숨긴다.
+     켤 때는 0.15초에 살짝 나타내고, 끌 때는 0.1초 안에 사라진다(styles.css의 .hud-radar). */
+  _syncRadarPanel() {
+    const wrap = this.dom.hudRadar;
+    if (!wrap) return;
+    const on = !!(this.scouter && this.scouter.open);
+    if (this._radarPanelOn === on) return;
+    this._radarPanelOn = on;
+    if (on) {
+      clearTimeout(this._radarPanelTimer);
+      wrap.hidden = false;
+      // 다음 프레임에 붙여서 켜는 쪽 전환(페이드)이 걸리게 한다.
+      requestAnimationFrame(() => wrap.classList.add('on'));
+    } else {
+      wrap.classList.remove('on');
+      clearTimeout(this._radarPanelTimer);
+      this._radarPanelTimer = setTimeout(() => { wrap.hidden = true; }, 100);
+    }
+  },
   _updateHud(force = false) {
     const p = this.player;
     if (!p) return;
     const d = this.dom;
+    this._syncRadarPanel();
     const hpPct = clamp(p.hp / p.maxHp, 0, 1) * 100;
     d.hpFill.style.width = hpPct + '%';
     d.hpText.textContent = `${Math.max(0, Math.round(p.hp))}/${Math.round(p.maxHp)}`;
@@ -86,7 +106,7 @@ export const hudMethods = {
       el.classList.toggle('nomp', p.mp < def.mpCost);
     });
 
-    this._drawRadar();
+    if (this._radarPanelOn) this._drawRadar();
   },
   _drawRadar() {
     const c = this.dom.radarCanvas;
