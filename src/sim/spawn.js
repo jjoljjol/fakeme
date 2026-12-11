@@ -45,7 +45,7 @@ export const spawnMethods = {
     if (alive >= CONFIG.spawn.maxEnemies) return null;
     const p = this.player;
     const t = this.state.t;
-    const hpMul = 1 + (t / 60) * 0.5;
+    const hpMul = 1 + t / 40;
     const dmgMul = 1 + (t / 180) * 0.5;
     const ring = opts.ring || rand(CONFIG.spawn.ringMin, CONFIG.spawn.ringMax);
     const angle = opts.angle != null ? opts.angle : rand(0, TAU);
@@ -73,8 +73,8 @@ export const spawnMethods = {
       typeId,
       x: sx,
       y: sy,
-      hp: def.hp * hpMul * (def.elite || def.boss ? 1 : 1),
-      maxHp: def.hp * hpMul,
+      hp: def.hp * hpMul * (def.boss ? 1.4 : def.elite ? 2.2 : 1),
+      maxHp: def.hp * hpMul * (def.boss ? 1.4 : def.elite ? 2.2 : 1),
       speed: def.speed,
       damage: def.damage * dmgMul,
       r: def.radius,
@@ -94,7 +94,6 @@ export const spawnMethods = {
       dead: false,
       bob: rand(0, TAU),
     };
-    if (def.boss) { e.hp *= 1; }
     this.enemies.push(e);
     return e;
   },
