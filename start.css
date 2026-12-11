@@ -1,0 +1,100 @@
+/* =========================================================================
+ * start.css — 시작 화면(클래스 고르기 + 이름 짓기) 전용
+ * -------------------------------------------------------------------------
+ *  · styles.css 값은 하나도 바꾸지 않는다. 새 클래스만 여기서 정의한다.
+ *  · 색은 styles.css의 변수(--panel/--line/--text/--dim/--cyan/--accent)를
+ *    그대로 써서 기존 화면과 같은 톤을 유지한다.
+ *  · 모바일 우선: 손가락으로 누를 수 있게 입력칸 50px, 시작 버튼 54px.
+ * ========================================================================= */
+
+.start-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--line);
+}
+
+.start-field { display: flex; flex-direction: column; gap: 6px; }
+
+.start-field__label {
+  font: 700 11px var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--cyan-dim);
+}
+
+.start-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  font: 700 17px var(--sans);
+  color: var(--text);
+  background: #ffffff;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: 0 0 0 2px var(--line), inset 0 2px 0 rgba(27, 35, 48, 0.06);
+}
+.start-input::placeholder { color: #93a4b8; font-weight: 600; }
+.start-input:focus { box-shadow: 0 0 0 3px var(--cyan), inset 0 2px 0 rgba(27, 35, 48, 0.06); }
+
+.start-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+.start-hint {
+  margin: 0;
+  min-height: 17px;
+  font: 700 11.5px var(--mono);
+  color: var(--red);
+}
+.start-hint[data-ok="1"] { color: var(--green); }
+
+.start-go {
+  min-height: 54px;
+  font-size: 14px;
+}
+.start-go:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+}
+
+/* 고른 클래스 카드 */
+.weapon-card.is-selected {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent),
+    0 0 0 8px rgba(8, 145, 178, 0.14);
+}
+.weapon-card.is-selected::after {
+  content: "선택됨";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  font: 700 10px var(--mono);
+  letter-spacing: 0.08em;
+  color: #041018;
+  background: var(--accent);
+}
+
+/* 게임 화면 좌상단 이름 — 작게, 한 줄 */
+.hud-name {
+  margin-top: 4px;
+  max-width: 46vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}

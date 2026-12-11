@@ -51,6 +51,17 @@ const fmtTime = (s) => {
 };
 const $ = (sel, root = document) => root.querySelector(sel);
 
+/* 시작 화면 저장 키 — 클래스(시작 무기)와 게임 안 표시 이름만 담는다 */
+const START_KEY = 'fakeme.start.v1';
+
+/* 클래스 카드의 한 줄 설명 — 무엇을 베는지 */
+const CLASS_TARGET = {
+  neon_cutter: '가로수를 벱니다',
+  signal_bow: '신호등을 쏩니다',
+  arc_bat: '건물을 후려칩니다',
+  pulse_knuckle: '간판을 부숩니다',
+};
+
 /* 배경 가로수 수종 — 뮤즈 로스터의 나무 3종(tree-ginkgo / tree-maple / tree-plane).
    좌표 해시로 고르므로 같은 자리는 언제나 같은 종이다. */
 const TREE_SPECIES = ['ginkgo', 'maple', 'plane'];
@@ -219,6 +230,10 @@ class Game {
     this.flash = 0;
     /* 화면 카메라 연출 상태(추적·앞당김·줌). 수치는 src/render/cameraRig.js */
     this.camRig = null;
+    /* 시작 화면 선택값 — 클래스(시작 무기)와 게임 안 표시 이름만 담는다.
+       실명·연락처·기기 정보는 받지도 저장하지도 않는다. */
+    this.startChoice = { weaponId: null };
+    this.playerName = '';
     this.debugInvincible = false;
     this._spotPolling = false;
     this._started = false;
@@ -263,6 +278,7 @@ class Game {
       'replaceModal', 'replaceList', 'replaceNew', 'btnReplaceDiscard',
       'resultModal', 'resultTitle', 'resultStats', 'btnRestart', 'btnChangeWeapon',
       'helpModal', 'btnHelpClose', 'loadingScreen',
+      'playerName', 'btnStartRun', 'startHint', 'hudName',
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
   }
@@ -273,6 +289,18 @@ class Game {
     d.btnRetryCamera.addEventListener('click', () => this._requestCamera());
     d.btnPreviewStart.addEventListener('click', () => this._enterPreview());
     d.btnWeaponBack.addEventListener('click', () => this._showScreen('boot'));
+    /* 시작 화면 — 이름 입력과 시작 버튼 (터치·키보드 둘 다) */
+    d.btnStartRun.addEventListener('click', () => this._startFromStartScreen());
+    d.playerName.addEventListener('input', () => this._refreshStartState());
+    d.playerName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); this._startFromStartScreen(); }
+    });
+    d.playerName.addEventListener('blur', () => {
+      /* 비워 두고 나가면 무작위 이름을 채워 준다 */
+      if (!d.playerName.value.trim()) d.playerName.value = this._randomName();
+      this._saveStartChoice();
+      this._refreshStartState();
+    });
     d.btnScouter.addEventListener('click', () => this.openScouter());
     d.btnPause.addEventListener('click', () => this._togglePause());
     d.btnStealth.addEventListener('click', () => this._togglePresence(!this.state.sharePresence));
@@ -297,9 +325,11 @@ class Game {
       this.startRun(this.player ? this.player.weaponId : 'neon_cutter');
     });
     d.btnChangeWeapon.addEventListener('click', () => {
+      /* 판을 끝낸 뒤에만 시작 화면으로 돌아간다 — 게임 중 클래스 교체는 없다 */
       this._hideModals();
       this._stopRun();
       this._showScreen('weapon');
+      this._initStartScreen();
     });
 
     d.screenGame.addEventListener('pointerdown', (e) => {
@@ -439,7 +469,7 @@ class Game {
       d.btnCameraStart.textContent = '차원 렌즈 연결됨';
       this._toast('카메라 권한 확인 완료 — 전투 중에는 카메라가 꺼져 있습니다', 'lens', 3200);
       this._showScreen('weapon');
-      this._renderWeaponCards();
+      this._initStartScreen();
     } catch (err) {
       const code = err && err.code || 'CAMERA_FAILED';
       this._showPermissionHelp(code);
@@ -483,7 +513,113 @@ class Game {
     this.state.mode = 'preview';
     this._setModeBadges();
     this._showScreen('weapon');
+    this._initStartScreen();
+  }
+
+  /* ------------------------------------------------------- start screen */
+  /* 시작 화면을 열 때마다 마지막 선택을 되살린다 — 바로 시작할 수 있게. */
+  _initStartScreen() {
     this._renderWeaponCards();
+    const saved = this._loadStartChoice();
+    if (saved) {
+      if (saved.weaponId) this.startChoice.weaponId = saved.weaponId;
+      if (saved.name) this.dom.playerName.value = saved.name;
+    }
+    this._paintClassSelection();
+    this._refreshStartState();
+  }
+
+  _loadStartChoice() {
+    try {
+      const raw = localStorage.getItem(START_KEY);
+      if (!raw) return null;
+      const v = JSON.parse(raw);
+      if (!v || typeof v !== 'object') return null;
+      return {
+        weaponId: WEAPONS[v.weaponId] ? v.weaponId : null,
+        name: typeof v.name === 'string' ? v.name.slice(0, 12) : '',
+      };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  _saveStartChoice() {
+    try {
+      localStorage.setItem(START_KEY, JSON.stringify({
+        weaponId: this.startChoice.weaponId || null,
+        name: this.dom.playerName ? this.dom.playerName.value.trim() : '',
+      }));
+    } catch (err) {
+      /* 저장이 막힌 브라우저(사생활 모드 등)에서도 게임은 그대로 진행한다 */
+    }
+  }
+
+  _randomName() {
+    const n = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+    return `플레이어-${n}`;
+  }
+
+  _selectClass(id) {
+    if (!WEAPONS[id]) return;
+    this.startChoice.weaponId = id;
+    this._saveStartChoice();
+    this._paintClassSelection();
+    this._refreshStartState();
+  }
+
+  _paintClassSelection() {
+    const cards = this.dom.weaponGrid.querySelectorAll('.weapon-card');
+    for (const card of cards) {
+      const on = card.dataset.weaponId === this.startChoice.weaponId;
+      card.classList.toggle('is-selected', on);
+      card.setAttribute('aria-checked', on ? 'true' : 'false');
+      const cta = card.querySelector('.weapon-card__cta');
+      if (cta) cta.textContent = on ? '선택됨' : '이 클래스 선택';
+    }
+  }
+
+  _refreshStartState() {
+    const input = this.dom.playerName;
+    const btn = this.dom.btnStartRun;
+    const hint = this.dom.startHint;
+    if (!input || !btn) return;
+    const name = input.value.trim();
+    const len = [...name].length;
+    const classOk = !!this.startChoice.weaponId;
+    const nameOk = len >= 2 && len <= 12;
+    btn.disabled = !(classOk && nameOk);
+    if (!classOk) {
+      hint.textContent = '클래스를 하나 고르세요.';
+      hint.dataset.ok = '0';
+    } else if (len === 0) {
+      hint.textContent = '이름을 입력하세요. 비우면 무작위 이름이 들어갑니다.';
+      hint.dataset.ok = '0';
+    } else if (len < 2) {
+      hint.textContent = '이름은 2자 이상이어야 합니다.';
+      hint.dataset.ok = '0';
+    } else {
+      hint.textContent = `${name} · ${WEAPONS[this.startChoice.weaponId].name.ko}`;
+      hint.dataset.ok = '1';
+    }
+  }
+
+  _startFromStartScreen() {
+    const input = this.dom.playerName;
+    if (!input.value.trim()) input.value = this._randomName();
+    this._refreshStartState();
+    if (this.dom.btnStartRun.disabled) return;
+    this.playerName = input.value.trim();
+    this._saveStartChoice();
+    this.startRun(this.startChoice.weaponId);
+  }
+
+  /* 게임 화면 좌상단에 이름만 작게 — 그 밖의 신원 정보는 띄우지 않는다 */
+  _applyPlayerName() {
+    const el = this.dom.hudName;
+    if (!el) return;
+    el.textContent = this.playerName || '';
+    el.hidden = !this.playerName;
   }
 
   _setModeBadges() {
@@ -505,11 +641,14 @@ class Game {
       const card = document.createElement('button');
       card.className = 'weapon-card';
       card.type = 'button';
+      card.dataset.weaponId = id;
+      card.setAttribute('role', 'radio');
+      card.setAttribute('aria-checked', 'false');
       card.style.setProperty('--accent', w.accent);
       card.innerHTML = `
         <div class="weapon-card__art"><canvas class="pixel-canvas"></canvas></div>
         <div class="weapon-card__name">${w.name.ko}<span>${w.name.en}</span></div>
-        <div class="weapon-card__tag">${w.tagline.ko}</div>
+        <div class="weapon-card__tag">${CLASS_TARGET[id] || ''} · ${w.tagline.ko}</div>
         <div class="weapon-card__gag">
           <span class="gag-real">현실 · ${w.reality.ko}</span>
           <span class="gag-hero">차원 · ${w.epithet.ko}</span>
@@ -520,10 +659,10 @@ class Game {
           <span>RNG <b>${Math.round(w.stats.range)}</b></span>
         </div>
         <div class="weapon-card__desc">${w.desc.ko}</div>
-        <div class="weapon-card__cta">이 무기로 차원에 진입</div>`;
+        <div class="weapon-card__cta">이 클래스 선택</div>`;
       const canvas = card.querySelector('canvas');
       this._paintSpriteTo(canvas, w.sprite, 4);
-      card.addEventListener('click', () => this.startRun(id));
+      card.addEventListener('click', () => this._selectClass(id));
       grid.appendChild(card);
     }
   }
@@ -569,6 +708,7 @@ class Game {
     }
 
     this._showScreen('game');
+    this._applyPlayerName();
     this._hideModals();
     this.scouter.reset();
     this.scouter.setVisible(false);
