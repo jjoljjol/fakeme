@@ -8,6 +8,7 @@
  * ========================================================================= */
 
 const TAU = Math.PI * 2;
+const RAD = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -213,11 +214,19 @@ export const fxMethods = {
     for (const t of this.texts) {
       const p = t.t / t.dur;
       const s = view.scale(t.y);
+      const px = Math.max(9, Math.round((Math.max(9, Math.round(t.size * s)) / 9)) * 9);
+      const x = Math.round(view.px(t.x, t.y));
+      const y = Math.round(view.py(t.y));
       ctx.globalAlpha = 1 - p;
-      ctx.fillStyle = t.color;
-      ctx.font = `bold ${Math.max(8, Math.round(t.size * s))}px ui-monospace, Menlo, monospace`;
+      ctx.font = `${px}px 'Galmuri9', 'Galmuri11', monospace`;
       ctx.textAlign = 'center';
-      ctx.fillText(t.text, view.px(t.x, t.y), view.py(t.y));
+      /* 1px 어두운 외곽선 + 1px 아래 그림자 (#1b2330 계열) */
+      ctx.fillStyle = '#1b2330';
+      ctx.fillText(t.text, x, y + 1);
+      ctx.fillText(t.text, x + 1, y);
+      ctx.fillText(t.text, x, y);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, x, y);
       ctx.globalAlpha = 1;
     }
   },

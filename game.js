@@ -2030,13 +2030,17 @@ class Game {
       ctx.restore();
       ctx.fillStyle = 'rgba(180,83,9,0.12)';
       ctx.beginPath(); ctx.arc(x, y, 46 * pulse * s, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#92400e';
-      ctx.font = `bold ${Math.round(11 * s)}px ui-monospace, Menlo, monospace`;
+      ctx.fillStyle = '#1b2330';
+      ctx.font = `${Math.max(9, Math.round(11 * s / 11) * 11)}px 'Galmuri11', 'Galmuri9', monospace`;
       ctx.textAlign = 'center';
-      ctx.fillText('차원 균열', x, y - 34 * s);
-      ctx.fillStyle = 'rgba(124,69,3,0.9)';
-      ctx.font = `${Math.round(10 * s)}px ui-monospace, Menlo, monospace`;
-      ctx.fillText(m.itemDrop ? m.itemDrop.name : '미확인 유물', x, y + 40 * s);
+      ctx.fillText('차원 균열', Math.round(x), Math.round(y - 34 * s) + 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('차원 균열', Math.round(x), Math.round(y - 34 * s));
+      ctx.fillStyle = '#1b2330';
+      ctx.font = `${Math.max(9, Math.round(9 * s / 9) * 9)}px 'Galmuri9', 'Galmuri11', monospace`;
+      ctx.fillText(m.itemDrop ? m.itemDrop.name : '미확인 유물', Math.round(x), Math.round(y + 40 * s) + 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(m.itemDrop ? m.itemDrop.name : '미확인 유물', Math.round(x), Math.round(y + 40 * s));
     }
   }
 

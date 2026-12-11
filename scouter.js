@@ -595,7 +595,7 @@ export class ScouterView {
 
     /* 방위 눈금 */
     ctx.fillStyle = 'rgba(27,35,48,0.55)';
-    ctx.font = '10px ui-monospace, "SFMono-Regular", Menlo, monospace';
+    ctx.font = "9px 'Galmuri9', 'Galmuri11', monospace";
     ctx.textAlign = 'center';
     for (let d = -60; d <= 60; d += 15) {
       const rel = d;
@@ -663,9 +663,9 @@ export class ScouterView {
       /* 라벨 — 흰 스크림 + 다크 스트로크 이중 외곽 (주간 실외 시인성) */
       const labelY = y + 4;
       ctx.textAlign = 'center';
-      ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+      ctx.font = "11px 'Galmuri11', 'Galmuri9', monospace";
       this._scrimText(ctx, revealed ? `LV.${p.level} ${anonName(p.playerId)}` : '???', proj.x, labelY, revealed ? '#0c4a6e' : '#475569');
-      ctx.font = '9px ui-monospace, Menlo, monospace';
+      ctx.font = "9px 'Galmuri9', 'Galmuri11', monospace";
       this._scrimText(ctx, revealed ? `${preset.label.ko}` : '정체 분석 중', proj.x, labelY + 11, revealed ? '#0369a1' : '#475569');
       this._scrimText(ctx, `${p.distanceM}m`, proj.x, labelY + 21, '#1b2330');
       if (p.isAwakened && revealed) {
@@ -692,7 +692,7 @@ export class ScouterView {
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.font = '9px ui-monospace, Menlo, monospace';
+    ctx.font = "9px 'Galmuri9', 'Galmuri11', monospace";
     this._scrimText(ctx, `${p.distanceM}m`, Math.min(W - 22, Math.max(24, x)), y + 18, '#0c4a6e');
   }
 
@@ -713,9 +713,9 @@ export class ScouterView {
       ctx.strokeRect(-6, -6, 12, 12);
       ctx.restore();
       ctx.textAlign = 'center';
-      ctx.font = 'bold 10px ui-monospace, Menlo, monospace';
+      ctx.font = "9px 'Galmuri9', 'Galmuri11', monospace";
       this._scrimText(ctx, '차원 균열', proj.x, y + 24, '#92400e');
-      ctx.font = '9px ui-monospace, Menlo, monospace';
+      ctx.font = "9px 'Galmuri9', 'Galmuri11', monospace";
       this._scrimText(ctx, `${s.distanceM}m · ${Math.round(s.bearingDeg)}°`, proj.x, y + 35, '#7c4a03');
     }
   }
