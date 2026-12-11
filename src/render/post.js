@@ -21,23 +21,25 @@ export const POST = {
   bloom: true,
   /* 밝기 + 색의 진하기(채도)를 같이 본다. 하늘·건물처럼 밝지만 회색인 것은
      번지지 않고, 네온(분홍·청록·노랑)만 번진다. */
-  bloomThreshold: 195,   // 이 밝기(0~255)보다 밝고
-  bloomChroma: 80,       // 색 차이(max-min)가 이보다 큰 픽셀만
-  bloomStrength: 0.22,   // 화면에 더하는 세기
+  bloomThreshold: 205,   // 이 밝기(0~255)보다 밝고
+  bloomChroma: 90,       // 색 차이(max-min)가 이보다 큰 픽셀만
+  bloomStrength: 0.2,    // 화면에 더하는 세기
   bloomScale: 0.25,      // 블룸 버퍼 크기(화면 대비)
-  bloomRadius: 2.5,      // 번짐 반경(버퍼 픽셀)
+  bloomRadius: 2,        // 번짐 반경(버퍼 픽셀)
 
-  /* 2) 색보정 — 어두운 쪽은 남색·보라, 밝은 쪽은 청록.
-     곱하기 한 번으로 끝낸다(가운데 밝은 남보라 → 가장자리 짙은 남색).
+  /* 2) 색보정 — 곱하기 한 번으로 끝낸다.
+     그라디언트 중심을 지평선에 두고, 먼 쪽(위)은 거의 그대로 두고
+     가까운 지면·가장자리(아래)만 짙은 남색으로 내린다.
      gradeLight를 올리면 청록을 더하는 패스가 하나 더 붙는다(비싸다). */
   grade: true,
-  gradeShadow: 0.5,      // 곱하기 세기
+  gradeShadow: 0.55,     // 곱하기 세기
   gradeLight: 0,         // 더하기(청록) 세기 — 기본 꺼둠
-  shadowTop: '#d8d4f2',  // 가운데(밝은 쪽)
-  shadowBottom: '#1b2044', // 가장자리(어두운 쪽)
+  shadowTop: '#f4f2fb',  // 지평선 근처 — 거의 변화 없음(먼 배경 유지)
+  shadowMid: '#9aa0c8',  // 중간
+  shadowBottom: '#3a4070', // 가까운 지면·가장자리 — 짙게
   lightTint: '#3fd0d2',
 
-  /* 3) 비네트 — 가장자리 어둡게 (색보정 그라디언트에 같이 들어간다) */
+  /* 3) 비네트 — 가장자리 어둡게 (위 그라디언트의 바깥쪽이 같이 맡는다) */
   vignette: 0.34,
 
   /* 5) 거리 흐림 — 화면 위쪽(먼 쪽)만 아주 약하게 */
@@ -86,10 +88,11 @@ export function createPost() {
       const key = `${W}x${H}`;
       if (key !== gradKey) {
         gradKey = key;
-        /* 색보정 + 비네트를 한 그라디언트로 — 곱하기 한 번이면 끝난다 */
-        const g = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.2, W / 2, H * 0.46, Math.max(W, H) * 0.72);
+        /* 색보정 + 비네트를 한 그라디언트로 — 곱하기 한 번이면 끝난다.
+           중심을 지평선(위쪽)에 두어 먼 배경은 밝게, 가까운 지면은 짙게. */
+        const g = ctx.createRadialGradient(W / 2, H * 0.3, Math.min(W, H) * 0.08, W / 2, H * 0.3, Math.max(W, H) * 0.85);
         g.addColorStop(0, POST.shadowTop);
-        g.addColorStop(0.55, POST.shadowTop);
+        g.addColorStop(0.45, POST.shadowMid);
         g.addColorStop(1, POST.shadowBottom);
         grads = { grade: g };
       }
