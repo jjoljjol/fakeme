@@ -81,6 +81,17 @@ const WEAPON_ROWS = { neon_cutter: 0, signal_bow: 1, arc_bat: 2, pulse_knuckle: 
 const COSMETIC_SHEET = { name: 'cosmetic-head', perRow: 6 };
 const COSMETIC_ROWS = { red_beanie: 0 };
 
+/* 몹 시트 — 뮤즈 mob-* 4종. e.sprite(정적 매트릭스 이름)로 고른다.
+   수치·판정·스폰은 그대로고 그림만 바뀌다. 배율은 정수(엘리트는 키운다). */
+const MOB_SHEETS = {
+  mob_glitch: { name: 'mob-street-tree', scale: 3 },    // 길(기본 잠몸) — 배경 나무와 크기로 갈린다
+  mob_drone: { name: 'mob-traffic-light', scale: 2 },   // 공격(빠른 몹)
+  mob_shadow: { name: 'mob-traffic-light', scale: 2 },  // 공격
+  mob_ghoul: { name: 'mob-building', scale: 2 },        // 벽(단단한 몹)
+  mob_wraith: { name: 'mob-signboard', scale: 2 },      // 유도(특수)
+  mob_ogre: { name: 'mob-building', scale: 3 },         // 벽(엘리트 — 같은 시트를 키워서)
+};
+
 /* 보스 시트 — boss_warden(심연의 파수꾼) 그리기에만 쓴다.
    크기는 정수 배율. 플레이어(16×16 × 3 = 48px)의 2배가 되도록 24px × 4 = 96px. */
 const BOSS_SHEET = {
@@ -104,6 +115,14 @@ class Game {
        (꺼진 파일을 읽으면 404가 콘솔에 남는다). */
     if (PLAYER_SHEET.enabled) {
       this.sprites.loadSheet(PLAYER_SHEET.name, PLAYER_SHEET.png, PLAYER_SHEET.json);
+    }
+    /* 몹 레이어 — 실패하면 정적 매트릭스(지금 도형)로 폴백 */
+    for (const cfg of new Set(Object.values(MOB_SHEETS).map((m) => m.name))) {
+      this.sprites.loadSheet(
+        cfg,
+        `assets/sprites/mobs/${cfg}.png`,
+        `assets/sprites/mobs/${cfg}.json`,
+      );
     }
     /* 외형 레이어 — 없거나 실패하면 그리지 않는다 */
     this.sprites.loadSheet(
@@ -1886,18 +1905,20 @@ class Game {
       ctx.fillRect(x - 7 * scale * 0.5, foot - 1, 14 * scale * 0.5, 2);
       const flip = this.player.x < e.x;
       const footDy = foot - y;
-      /* 보스는 시트로 그린다. 수치·판정·스폰은 그대로고 그림만 바뀐다.
+      /* 보스·몹은 시트로 그린다. 수치·판정·스폰은 그대로고 그림만 바뀐다.
          시트가 아직 없거나 실패하면 아래 정적 매트릭스로 자동 폴백. */
-      const bossFrame = e.sprite === 'boss_warden' ? this._bossFrame(e) : -1;
-      const bossScale = BOSS_SHEET.scale * s;
-      const bossDrawn = bossFrame >= 0
-        && this.sprites.drawSheetFrame(ctx, BOSS_SHEET.name, bossFrame, x, foot, bossScale, { flip });
-      if (bossDrawn) {
+      const sheetCfg = MOB_SHEETS[e.sprite]
+        || (e.sprite === 'boss_warden' ? { name: BOSS_SHEET.name, scale: BOSS_SHEET.scale } : null);
+      const frame = sheetCfg ? this._sheetFrame(e, sheetCfg.name) : -1;
+      const sheetScale = sheetCfg ? sheetCfg.scale * s : 0;
+      const sheetDrawn = frame >= 0
+        && this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, x, foot, sheetScale, { flip });
+      if (sheetDrawn) {
         if (e.hitFlash > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = Math.min(0.6, e.hitFlash * 4);
-          this.sprites.drawSheetFrame(ctx, BOSS_SHEET.name, bossFrame, x, foot, bossScale, { flip });
+          this.sprites.drawSheetFrame(ctx, sheetCfg.name, frame, x, foot, sheetScale, { flip });
           ctx.restore();
         }
       } else if (e.hitFlash > 0) {
@@ -1912,7 +1933,7 @@ class Game {
       if (e.elite || e.boss) {
         const bw = e.r * 2 * s;
         /* 체력바는 머리 위 — 시트로 그렸으면 그림 높이에서 계산한다 */
-        const barY = bossDrawn ? foot - 24 * bossScale - 20 * s : y - (e.r + 18) * s;
+        const barY = sheetDrawn ? foot - 24 * sheetScale - 20 * s : y - (e.r + 18) * s;
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(x - bw / 2, barY, bw, 4);
         ctx.fillStyle = e.boss ? '#be123c' : '#ffb35c';
@@ -1921,10 +1942,10 @@ class Game {
     }
   }
 
-  /* 보스 프레임 — 움직이면 walk, 멈추면 idle.
+  /* 시트 프레임 — 움직이면 walk, 멈추면 idle.
      판정·이동은 src/sim이 하고 여기서는 그림만 고른다(위치를 읽기만 한다). */
-  _bossFrame(e) {
-    const sh = this.sprites.sheet(BOSS_SHEET.name);
+  _sheetFrame(e, sheetName) {
+    const sh = this.sprites.sheet(sheetName);
     if (!sh || !sh.ready || !sh.meta) return -1;
     const moved = Math.hypot(e.x - (e._drawX ?? e.x), e.y - (e._drawY ?? e.y)) > 0.05;
     e._drawX = e.x;

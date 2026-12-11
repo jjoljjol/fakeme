@@ -1,0 +1,52 @@
+{
+  "name": "mob-building",
+  "source": "docs/character-designs/ (muse mob-* — CHARACTER-ROSTER §1)",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 5,
+  "rows": 1,
+  "anchor": {
+    "x": 12,
+    "y": 23
+  },
+  "anchorNote": "발밑(뿌리) 중심. 그림자와 체력바가 이 점을 기준으로 놓인다.",
+  "frames": [
+    {
+      "name": "idle_0",
+      "index": 0
+    },
+    {
+      "name": "idle_1",
+      "index": 1
+    },
+    {
+      "name": "walk_0",
+      "index": 2
+    },
+    {
+      "name": "walk_1",
+      "index": 3
+    },
+    {
+      "name": "walk_2",
+      "index": 4
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 2
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4
+      ],
+      "fps": 7
+    }
+  }
+}
