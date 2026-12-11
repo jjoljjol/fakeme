@@ -11,6 +11,7 @@
 import { CONFIG } from '../data/config.js';
 import { ENEMY_TYPES, ENEMY_SCHEDULE } from '../data/enemies.js';
 import { STREET } from '../core/street.js';
+import { BLOCK, VIEW_BACK_BLOCKS, VIEW_FRONT_BLOCKS } from '../render/camera.js';
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -60,6 +61,13 @@ export const spawnMethods = {
       if (sx > lim) sx = lim;
       else if (sx < -lim) sx = -lim;
     }
+    /* 깊이 창(앞 1블록·뒤 2블록) 밖에서 태어나면 화면에 안 보인다.
+       같은 링 거리를 유지한 채 플레이어 뒤쪽으로 접어 창 안에 넣는다. */
+    const r0 = def.radius || 0;
+    const frontY = p.y + VIEW_FRONT_BLOCKS * BLOCK - r0;
+    const backY = p.y - VIEW_BACK_BLOCKS * BLOCK + r0;
+    if (sy > frontY) sy = p.y - (sy - p.y);
+    if (sy < backY) sy = backY;
     const e = {
       id: ++this._enemyId,
       typeId,

@@ -849,21 +849,32 @@ class Game {
     const rng = mulberry32(20261210);
     const kinds = ['puddle', 'crack', 'manhole', 'lamp', 'sign', 'crate', 'roadline', 'roadline', 'tree', 'tree'];
     this.props = [];
-    for (let i = 0; i < 640; i++) {
-      const x = (rng() - 0.5) * 2600;
-      const y = (rng() - 0.5) * 2600;
-      this.props.push({
-        kind: kinds[(rng() * kinds.length) | 0],
-        x, y,
-        r: 8 + rng() * 40,
-        hue: rng(),
-        /* 수종은 좌표에서 바로 뽑는다 — 같은 자리는 언제나 같은 나무다.
-           화면이 지나가도 종이 바뀌지 않고, 매 프레임 다시 계산하지도 않는다. */
-        species: TREE_SPECIES[Math.floor(coordHash(x, y) * TREE_SPECIES.length)],
-      });
+    /* 흩뿌리기 대신 격자 — 무작위로 놓으면 칸이 비어 깊이 창 안에
+       휑한 지면이 생긴다. 96유닛 칸을 거의 다 채우고 칸 안에서만 흔든다. */
+    const STEP = 96;
+    const SPAN = 1344;
+    for (let gx = -SPAN; gx < SPAN; gx += STEP) {
+      for (let gy = -SPAN; gy < SPAN; gy += STEP) {
+        const kind = kinds[(rng() * kinds.length) | 0];
+        const r = 8 + rng() * 40;
+        if (rng() < 0.08) continue;
+        const x = gx + STEP * (0.18 + rng() * 0.64);
+        const y = gy + STEP * (0.18 + rng() * 0.64);
+        /* 화면 밖으로 나가는 반폭 — 가장자리에 반잘린 소품을 남기지 않는다 */
+        const pad = kind === 'puddle' ? r : kind === 'roadline' ? 34
+          : kind === 'tree' ? 22 : kind === 'crate' ? 18 : kind === 'sign' ? 16
+            : kind === 'manhole' ? 12 : kind === 'crack' ? r * 0.6 : 10;
+        this.props.push({
+          kind, x, y, r, pad,
+          hue: rng(),
+          /* 수종은 좌표에서 바로 뽑는다 — 같은 자리는 언제나 같은 나무다.
+             화면이 지나가도 종이 바뀌지 않고, 매 프레임 다시 계산하지도 않는다. */
+          species: TREE_SPECIES[Math.floor(coordHash(x, y) * TREE_SPECIES.length)],
+        });
+      }
     }
     /* 벽 밖(건물 안)은 그리지 않는다 — 벽을 뚫고 보이던 나무·기둥 제거 */
-    this.props = this.props.filter((pr) => Math.abs(pr.x) < STREET.wallX - 8);
+    this.props = this.props.filter((pr) => Math.abs(pr.x) < STREET.wallX - pr.pad - 6);
     /* 깊이 정렬용 — 먼 것(y 작은 것)부터 */
     this.props.sort((a, b) => a.y - b.y);
   }
@@ -1766,7 +1777,11 @@ class Game {
     const P = view.P;
     const top = view.groundTop;
     const gap = P.wallGap;
-    const h = P.wallHeight;
+    /* 구간마다 높이·색을 조금씩 달리한다. 좌표 해시라 같은 구간은 언제나
+       같은 모습이고, 매 프레임 새로 계산하지 않는다. */
+    const hv = coordHash(wx * 0.013, Math.round(yb * 0.031));
+    const h2 = coordHash(Math.round(yb * 0.031), wx * 0.013);
+    const h = P.wallHeight * (0.74 + hv * 0.64);
     const halfW = P.wallWidth / 2;
     const depth = P.wallDepth;
     if (!this._wallWin) {
@@ -1794,12 +1809,26 @@ class Game {
         ctx.closePath();
         ctx.fillStyle = side > 0 ? '#a9b6c9' : '#76839a';
         ctx.fill();
-        /* 앞면 */
-        ctx.fillStyle = side > 0 ? '#93a1b6' : '#8896ab';
-        ctx.fillRect(Math.round(xL), Math.round(yF - hF), Math.max(1, Math.round(xR - xL)), Math.max(1, Math.round(hF)));
+        /* 앞면 — 세로 띠 3개로 나눠 색을 달리한다(회색 판처럼 보이지 않게) */
+        const bw = Math.max(1, xR - xL);
+        const tones = side > 0 ? ['#94a2b7', '#8a99ae', '#9dabbe'] : ['#8694a9', '#7e8da2', '#8d9bb0'];
+        const off = (h2 * 3) | 0;
+        for (let b = 0; b < 3; b++) {
+          ctx.fillStyle = tones[(b + off) % 3];
+          ctx.fillRect(Math.round(xL + (bw * b) / 3), Math.round(yF - hF), Math.ceil(bw / 3) + 1, Math.max(1, Math.round(hF)));
+        }
+        /* 2단 — 옥상 위 좀 더 좁은 덩어리. 건물이 두 층으로 보인다 */
+        const uw = bw * (0.40 + h2 * 0.28);
+        const uh = hF * (0.18 + hv * 0.26);
+        const ux = Math.round(xL + (bw - uw) / 2);
+        const uy = Math.round(yF - hF - uh);
+        ctx.fillStyle = side > 0 ? '#8d9bb0' : '#7b889d';
+        ctx.fillRect(ux, uy, Math.max(1, Math.round(uw)), Math.max(1, Math.round(uh)));
+        ctx.fillStyle = 'rgba(255,255,255,0.40)';
+        ctx.fillRect(ux, uy, Math.max(1, Math.round(uw)), 2);
         /* 옥상 띠 */
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.fillRect(Math.round(xL), Math.round(yF - hF), Math.max(1, Math.round(xR - xL)), 3);
+        ctx.fillRect(Math.round(xL), Math.round(yF - hF), Math.max(1, Math.round(bw)), 3);
         /* 창문 */
         ctx.fillStyle = side > 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.38)';
         const ww = Math.max(2, (xR - xL) * 0.16);
@@ -1852,7 +1881,10 @@ class Game {
       const s = view.scale(pr.y) * view.P.propScale;
       const x = view.px(pr.x, pr.y);
       const y = view.py(pr.y);
-      if (x < -140 || x > W + 140 || y < top - 80 || y > H + 140) return;
+      if (y < top - 80 || y > H) return;
+      /* 화면 가장자리에 걸치는 소품은 그리지 않는다 — 반쯤 잘린 물건을 남기지 않는다 */
+      const hw = pr.pad * s;
+      if (x - hw < 1 || x + hw > W - 1) return;
       const shx = x + view.P.light.x * -SH.len * s;
       const shy = y + view.P.light.y * -SH.len * s * 0.45;
       if (pr.kind === 'puddle') {
