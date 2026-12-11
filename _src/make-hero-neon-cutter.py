@@ -19,13 +19,13 @@ COLS = 8
 # 참고 그림에서 뽑은 색 (배경 베이지 제외)
 PALETTE = {
     '.': None,          # 투명
-    'k': '#0a0c14',     # 외곽선
-    'g': '#5ee029',     # 잎 밝은
-    'G': '#00c636',     # 잎 중간
-    'd': '#008430',     # 잎 그늘
-    'b': '#8b5631',     # 껍질 밝은
-    'B': '#6b4023',     # 껍질 중간
-    'D': '#4a2c17',     # 껍질 그늘
+    'k': '#12232e',     # 외곽선
+    'g': '#9dff5a',     # 잎 밝은 (적보다 밝게)
+    'G': '#3ef06a',     # 잎 중간
+    'd': '#0aa63c',     # 잎 그늘
+    'b': '#e0a868',     # 껍질 밝은 (적보다 밝게)
+    'B': '#b87a44',     # 껍질 중간
+    'D': '#8a5a30',     # 껍질 그늘
     'e': '#a8fff0',     # 눈 (네온)
     'n': '#d8fff8',     # 칼날 심
     'N': '#2fd8c8',     # 칼날
@@ -90,6 +90,8 @@ LEGS = {
 
 # 왼손 네온 칼날 (x1~x6, y9~y17). 몸통 위에 덧그린다.
 BLADE = {
+    (22, 6): 'N', (23, 6): 'm',
+    (22, 7): 'n', (23, 7): 'N',
     (21, 8): 'n', (22, 8): 'N',
     (20, 9): 'n', (21, 9): 'N', (22, 9): 'N',
     (20, 10): 'N', (21, 10): 'N', (22, 10): 'm',
@@ -117,7 +119,22 @@ def build(body, legs, blade=True, drop=0):
     if blade:
         for (x, y), ch in BLADE.items():
             rows[y + drop][x] = ch
-    return [''.join(r) for r in rows]
+    return add_outline([''.join(r) for r in rows])
+
+
+def add_outline(rows):
+    """바깥에 어두운 테두리를 한 겹 더 둘러 2px 외곽선으로 만든다."""
+    out = [list(r) for r in rows]
+    for y in range(H):
+        for x in range(W):
+            if rows[y][x] != '.':
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < W and 0 <= ny < H and rows[ny][nx] not in ('.', 'k'):
+                    out[y][x] = 'k'
+                    break
+    return [''.join(r) for r in out]
 
 
 FRAMES = [

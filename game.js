@@ -1216,6 +1216,8 @@ class Game {
     this._drawEnemies(ctx, W, H, view, 'behind');
     this._drawPlayer(ctx, W, H, view);
     this._drawEnemies(ctx, W, H, view, 'front');
+    /* 발밑 링은 적을 뚫고 보이도록 맨 위에 그린다 (표시일 뿐, 판정과 무관) */
+    this._drawPlayerRing(ctx, W, H, view);
     this._drawProjectiles(ctx, W, H, view);
     this._drawEffects(ctx, W, H, view);
     this._drawTexts(ctx, W, H, view);
@@ -1884,6 +1886,8 @@ class Game {
     ctx.fillStyle = `rgba(0,0,0,${view.P.contact})`;
     ctx.fillRect(x - 8 * s, footY - 1, 16 * s, 2);
 
+
+
     /* 차원 오라 */
     const aura = p.awakened ? 'rgba(255,204,85,0.16)' : 'rgba(8,145,178,0.12)';
     ctx.fillStyle = aura;
@@ -1919,6 +1923,30 @@ class Game {
       ctx.strokeStyle = 'rgba(255,77,109,0.6)';
       ctx.strokeRect(x - 18 * s, y - 26 * s, 36 * s, 52 * s);
     }
+  }
+
+  /* 발밑 청록 링 — 전투 중에 내 캐릭터를 빨리 찾기 위한 표시.
+     적에게 둘러싸여도 보이도록 적을 그린 뒤에 따로 그린다. */
+  _drawPlayerRing(ctx, W, H, view) {
+    const p = this.player;
+    if (!p) return;
+    const s = view.scale(p.y);
+    const x = view.px(p.x, p.y);
+    const footY = view.py(p.y) + 26 * s;
+    const ringPulse = 1 + Math.sin(this.state.t * 4) * 0.05;
+    const ringR = 27 * s * ringPulse;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(45,212,191,0.34)';
+    ctx.lineWidth = Math.max(3, 6 * s);
+    ctx.beginPath();
+    ctx.ellipse(x, footY, ringR * 1.12, ringR * 0.46, 0, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(125,255,240,1)';
+    ctx.lineWidth = Math.max(2, 2.5 * s);
+    ctx.beginPath();
+    ctx.ellipse(x, footY, ringR, ringR * 0.38, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
   }
 
   /* 원경 안개 — 지평선 근처를 흐리게 */
