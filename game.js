@@ -2386,15 +2386,16 @@ class Game {
     const ringPulse = 1 + Math.sin(this.state.t * 4) * 0.05;
     const ringR = 17 * s * ringPulse;
     ctx.save();
+    /* 카메라가 높아져 지면 원이 더 둥글게 보인다 — 세로 비율을 올렸다 */
     ctx.strokeStyle = 'rgba(45,212,191,0.34)';
     ctx.lineWidth = Math.max(3, 6 * s);
     ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 0.46, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR * 1.12, ringR * 0.56, 0, 0, TAU);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(125,255,240,1)';
     ctx.lineWidth = Math.max(2, 2.5 * s);
     ctx.beginPath();
-    ctx.ellipse(x, anchorY, ringR, ringR * 0.38, 0, 0, TAU);
+    ctx.ellipse(x, anchorY, ringR, ringR * 0.46, 0, 0, TAU);
     ctx.stroke();
     ctx.restore();
   }
