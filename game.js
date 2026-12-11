@@ -60,6 +60,23 @@ function mulberry32(seed) {
   };
 }
 
+/* 플레이어 캐릭터 시트 스위치 — POST처럼 한 곳에서 켜고 끈다.
+   지금은 꺼짐: 플레이어는 예전 정적 그림(hero_cutter)으로 나온다.
+   뮤즈가 사람형 클래스 그림을 주면 아래 세 줄만 바꾸면 된다. */
+const PLAYER_SHEET = {
+  enabled: false,
+  name: 'player-class',
+  png: 'assets/sprites/characters/player-class.png',
+  json: 'assets/sprites/characters/player-class.json',
+};
+
+/* 보스 시트 — boss_warden(심연의 파수꾼) 그리기에만 쓴다.
+   크기는 정수 배율. 플레이어(16×16 × 3 = 48px)의 2배가 되도록 24px × 4 = 96px. */
+const BOSS_SHEET = {
+  name: 'boss-street-lord',
+  scale: 4,
+};
+
 /* =========================================================================
  * Game
  * ========================================================================= */
@@ -71,10 +88,17 @@ class Game {
     this.postCfg = POST;
     /* 걷기 스프라이트 시트 — 실패하면 정적 매트릭스(hero_cutter)로 폴백한다 */
     this._animT = 0;
+    /* 플레이어 시트 — 뮤즈의 사람형 클래스 그림이 오면 PLAYER_SHEET.enabled를 켠다.
+       꺼져 있으면 예전 정적 매트릭스(hero_cutter)로 그린다. 켜져 있을 때만 읽는다
+       (꺼진 파일을 읽으면 404가 콘솔에 남는다). */
+    if (PLAYER_SHEET.enabled) {
+      this.sprites.loadSheet(PLAYER_SHEET.name, PLAYER_SHEET.png, PLAYER_SHEET.json);
+    }
+    /* 보스 시트 — boss_warden을 그릴 때 쓴다. 수치·판정은 건드리지 않는다 */
     this.sprites.loadSheet(
-      'hero-neon-cutter',
-      'assets/sprites/characters/hero-neon-cutter.png',
-      'assets/sprites/characters/hero-neon-cutter.json',
+      BOSS_SHEET.name,
+      'assets/sprites/bosses/boss-street-lord.png',
+      'assets/sprites/bosses/boss-street-lord.json',
     );
     this.playerId = createPlayerId();
     this.dom = {};
@@ -1822,7 +1846,21 @@ class Game {
       ctx.fillRect(x - 7 * scale * 0.5, foot - 1, 14 * scale * 0.5, 2);
       const flip = this.player.x < e.x;
       const footDy = foot - y;
-      if (e.hitFlash > 0) {
+      /* 보스는 시트로 그린다. 수치·판정·스폰은 그대로고 그림만 바뀐다.
+         시트가 아직 없거나 실패하면 아래 정적 매트릭스로 자동 폴백. */
+      const bossFrame = e.sprite === 'boss_warden' ? this._bossFrame(e) : -1;
+      const bossScale = BOSS_SHEET.scale * s;
+      const bossDrawn = bossFrame >= 0
+        && this.sprites.drawSheetFrame(ctx, BOSS_SHEET.name, bossFrame, x, foot, bossScale, { flip });
+      if (bossDrawn) {
+        if (e.hitFlash > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.min(0.6, e.hitFlash * 4);
+          this.sprites.drawSheetFrame(ctx, BOSS_SHEET.name, bossFrame, x, foot, bossScale, { flip });
+          ctx.restore();
+        }
+      } else if (e.hitFlash > 0) {
         this._drawSprite(ctx, e.sprite, x, y, scale, { flip }, ST, footDy);
         ctx.save();
         ctx.globalAlpha = 0.55;
@@ -1833,12 +1871,27 @@ class Game {
       }
       if (e.elite || e.boss) {
         const bw = e.r * 2 * s;
+        /* 체력바는 머리 위 — 시트로 그렸으면 그림 높이에서 계산한다 */
+        const barY = bossDrawn ? foot - 24 * bossScale - 20 * s : y - (e.r + 18) * s;
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(x - bw / 2, y - (e.r + 18) * s, bw, 4);
+        ctx.fillRect(x - bw / 2, barY, bw, 4);
         ctx.fillStyle = e.boss ? '#be123c' : '#ffb35c';
-        ctx.fillRect(x - bw / 2, y - (e.r + 18) * s, bw * clamp(e.hp / e.maxHp, 0, 1), 4);
+        ctx.fillRect(x - bw / 2, barY, bw * clamp(e.hp / e.maxHp, 0, 1), 4);
       }
     }
+  }
+
+  /* 보스 프레임 — 움직이면 walk, 멈추면 idle.
+     판정·이동은 src/sim이 하고 여기서는 그림만 고른다(위치를 읽기만 한다). */
+  _bossFrame(e) {
+    const sh = this.sprites.sheet(BOSS_SHEET.name);
+    if (!sh || !sh.ready || !sh.meta) return -1;
+    const moved = Math.hypot(e.x - (e._drawX ?? e.x), e.y - (e._drawY ?? e.y)) > 0.05;
+    e._drawX = e.x;
+    e._drawY = e.y;
+    const anim = moved ? sh.meta.animations.walk : sh.meta.animations.idle;
+    const n = anim.frames.length;
+    return anim.frames[Math.floor(this._animT * anim.fps) % n];
   }
 
   _drawProjectiles(ctx, W, H, view) {
@@ -1900,15 +1953,15 @@ class Game {
     }
 
     const flip = Math.cos(p.facing) < -0.15;
-    /* 걷기 시트가 준비됐으면 그걸 쓴다. 앵커(발밑)를 그림자 바로 위에 맞춘다.
-       준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
-    const sheet = this.sprites.sheet('hero-neon-cutter');
+    /* 시트 스위치가 켜졌고 시트가 준비됐으면 그걸 쓴다. 앵커(발밑)를 그림자 바로 위에 맞춘다.
+       스위치가 꺼졌거나·준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
+    const sheet = PLAYER_SHEET.enabled ? this.sprites.sheet(PLAYER_SHEET.name) : null;
     let drew = false;
     if (sheet && sheet.ready) {
       const anim = p.moving ? sheet.meta.animations.walk : sheet.meta.animations.idle;
       const n = anim.frames.length;
       const idx = anim.frames[Math.floor(this._animT * anim.fps) % n];
-      drew = this.sprites.drawSheetFrame(ctx, 'hero-neon-cutter', idx, x, footY - 2 * s, 2 * s, { flip, stretch: ST });
+      drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, idx, x, footY - 2 * s, 2 * s, { flip, stretch: ST });
     }
     if (!drew) this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
 
@@ -1933,8 +1986,9 @@ class Game {
     const s = view.scale(p.y);
     const x = view.px(p.x, p.y);
     const footY = view.py(p.y) + 26 * s;
+    /* 크기는 플레이어 그림 기준 — 예전 정적 스프라이트(48px)의 발밑 폭에 맞춘다 */
     const ringPulse = 1 + Math.sin(this.state.t * 4) * 0.05;
-    const ringR = 27 * s * ringPulse;
+    const ringR = 17 * s * ringPulse;
     ctx.save();
     ctx.strokeStyle = 'rgba(45,212,191,0.34)';
     ctx.lineWidth = Math.max(3, 6 * s);

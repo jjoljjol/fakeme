@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""hero-neon-cutter 스프라이트 시트 생성기.
+"""boss-street-lord 스프라이트 시트 생성기 (보스 '거리의 군주').
 
 Muse의 참고 그림(docs/character-designs/...class-neon-cutter-tree...)에서 뽑은
 색으로 24x24 도트를 직접 찍는다. 8열 격자 한 줄(192x24)로 저장한다.
 
   idle 2프레임 + walk 4프레임 = 6프레임 (7,8번 칸은 비움)
+  프레임 이름(idle_*/walk_*)은 그대로 둔다 — 읽는 쪽이 이름을 쓰지 않고 인덱스만 쓴다.
 
-다시 뽑기:  python3 _src/make-hero-neon-cutter.py
+다시 뽑기:  python3 _src/make-boss-street-lord.py
 필요:        pip install pillow
 """
 from PIL import Image
@@ -149,7 +150,7 @@ FRAMES = [
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out_dir = os.path.join(root, 'assets', 'sprites', 'characters')
+    out_dir = os.path.join(root, 'assets', 'sprites', 'bosses')
     os.makedirs(out_dir, exist_ok=True)
 
     sheet = Image.new('RGBA', (W * COLS, H), (0, 0, 0, 0))
@@ -167,12 +168,12 @@ def main():
                 b = int(col[5:7], 16)
                 px[i * W + x, y] = (r, g, b, 255)
 
-    png = os.path.join(out_dir, 'hero-neon-cutter.png')
+    png = os.path.join(out_dir, 'boss-street-lord.png')
     sheet.save(png)
 
     meta = {
-        'name': 'hero-neon-cutter',
-        'source': 'docs/character-designs/ (class-neon-cutter 참고 그림)',
+        'name': 'boss-street-lord',
+        'source': 'docs/character-designs/ (class-neon-cutter 나무 그림 — 보스로 승급)',
         'frameWidth': W,
         'frameHeight': H,
         'columns': COLS,
@@ -185,12 +186,12 @@ def main():
             'walk': {'frames': [2, 3, 4, 5], 'fps': 8},
         },
     }
-    with open(os.path.join(out_dir, 'hero-neon-cutter.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(out_dir, 'boss-street-lord.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
         f.write('\n')
 
     # 확인용 4배 확대본 (레포에는 넣지 않는다)
-    sheet.resize((W * COLS * 4, H * 4), Image.NEAREST).save('/tmp/hero-sheet-preview.png')
+    sheet.resize((W * COLS * 4, H * 4), Image.NEAREST).save('/tmp/boss-sheet-preview.png')
     print('saved', png)
 
 

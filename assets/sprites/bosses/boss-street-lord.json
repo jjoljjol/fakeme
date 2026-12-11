@@ -1,6 +1,6 @@
 {
-  "name": "hero-neon-cutter",
-  "source": "docs/character-designs/ (class-neon-cutter 참고 그림)",
+  "name": "boss-street-lord",
+  "source": "docs/character-designs/ (class-neon-cutter 나무 그림 — 보스로 승급)",
   "frameWidth": 24,
   "frameHeight": 24,
   "columns": 8,
