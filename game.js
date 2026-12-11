@@ -312,7 +312,7 @@ class Game {
       'bootError', 'previewNote', 'weaponGrid', 'btnWeaponBack',
       'gameCanvas', 'hud', 'hpFill', 'hpText', 'mpFill', 'mpText', 'xpFill',
       'lvText', 'timeText', 'killText', 'profFill', 'profText', 'profLabel', 'modeBadge2',
-      'skillSlots', 'btnScouter', 'btnPause', 'radarCanvas', 'toastLayer',
+      'skillSlots', 'btnScouter', 'btnPause', 'radarCanvas', 'hudRadar', 'toastLayer',
       'btnStealth', 'stealthLabel', 'btnLensShare', 'lensShareLabel',
       'bannerLayer', 'modeBadge', 'transportBadge', 'nearbyCount', 'riftHint',
       'scouterRoot', 'scouterVideo', 'scouterSim', 'scouterOverlay', 'scouterRadar',
