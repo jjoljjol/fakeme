@@ -76,6 +76,11 @@ const PLAYER_SHEET = {
 const WEAPON_SHEET = { name: 'weapons', perRow: 6 };
 const WEAPON_ROWS = { neon_cutter: 0, signal_bow: 1, arc_bat: 2, pulse_knuckle: 3 };
 
+/* 외형(코스메틱) 레이어 — 1행 = 부위별 아이템 1종, 몸 시트와 같은 6프레임.
+   능력치와 무관한 그림만 바뀌다. 없으면 그리지 않는다. */
+const COSMETIC_SHEET = { name: 'cosmetic-head', perRow: 6 };
+const COSMETIC_ROWS = { red_beanie: 0 };
+
 /* 보스 시트 — boss_warden(심연의 파수꾼) 그리기에만 쓴다.
    크기는 정수 배율. 플레이어(16×16 × 3 = 48px)의 2배가 되도록 24px × 4 = 96px. */
 const BOSS_SHEET = {
@@ -100,6 +105,12 @@ class Game {
     if (PLAYER_SHEET.enabled) {
       this.sprites.loadSheet(PLAYER_SHEET.name, PLAYER_SHEET.png, PLAYER_SHEET.json);
     }
+    /* 외형 레이어 — 없거나 실패하면 그리지 않는다 */
+    this.sprites.loadSheet(
+      COSMETIC_SHEET.name,
+      'assets/sprites/characters/cosmetic-head.png',
+      'assets/sprites/characters/cosmetic-head.json',
+    );
     /* 무기 레이어 — 무기가 없거나 실패하면 몸만 그린다 */
     this.sprites.loadSheet(
       WEAPON_SHEET.name,
@@ -576,6 +587,8 @@ class Game {
       slotCap: CONFIG.skillSlots.base,
       awakened: false,
       relics: [],
+      /* 외형 슬롯 — 머리/몸/다리. 지금은 머리만 씨 쓴다 (능력치 0) */
+      cosmetics: { head: null, body: null, legs: null },
       stats: { damageMul: 1, speedMul: 1, maxHpMul: 1, hpRegen: 0, mpRegen: 0, pickupMul: 0, attackSpeedMul: 1 },
       shield: 0, shieldTimer: 0,
       overclock: 0,
@@ -1830,6 +1843,21 @@ class Game {
     ctx.restore();
   }
 
+  /* 외형 아이템 지급 — 그림만 바뀌고 수치는 건드리지 않는다.
+     같은 부위에 이미 같은 것이 있으면 아무 일도 하지 않는다. */
+  _grantCosmetic(slot, id) {
+    const p = this.player;
+    if (!p || !p.cosmetics) return;
+    if (p.cosmetics[slot] === id) return;
+    p.cosmetics[slot] = id;
+    const sheet = this.sprites.sheet(COSMETIC_SHEET.name);
+    const item = sheet && sheet.meta && sheet.meta.items ? sheet.meta.items[id] : null;
+    const name = item ? item.name.ko : id;
+    const desc = item ? item.desc.ko : '';
+    this._banner(`외형 아이템 — ${name}`, desc, 2400);
+    this._effect({ kind: 'ring', x: p.x, y: p.y, r0: 10, r1: 84, t: 0, dur: 0.4, color: '#d9483b' });
+  }
+
   _drawEnemies(ctx, W, H, view, layer = 'all') {
     const scaleMap = { mob_glitch: 2, mob_drone: 2, mob_shadow: 2, mob_ghoul: 2, mob_wraith: 3, mob_ogre: 3, boss_warden: 4 };
     const py0 = this.player.y;
@@ -1980,6 +2008,14 @@ class Game {
       /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
       this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
     } else {
+      /* 몸 다음에 머리 외형 → 무기. 모두 같은 앵커·같은 프레임이다. */
+      const headId = p.cosmetics ? p.cosmetics.head : null;
+      if (headId && COSMETIC_ROWS[headId] !== undefined) {
+        this.sprites.drawSheetFrame(
+          ctx, COSMETIC_SHEET.name, COSMETIC_ROWS[headId] * COSMETIC_SHEET.perRow + frameIdx,
+          x, footY - 2 * s, 2 * s, { flip, stretch: ST },
+        );
+      }
       /* 몸 다음에 무기. 같은 앵커·같은 프레임이라 손에 붙어 있다.
          shot이 실패하면 drawSheetFrame이 false를 돌려주고 몸만 남는다. */
       const row = WEAPON_ROWS[p.weaponId] ?? 0;

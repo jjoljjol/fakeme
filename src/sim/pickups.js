@@ -70,6 +70,9 @@ export const pickupMethods = {
     if (item.kind === 'hp') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
       this._toast('회복 캔 +25 HP', 'heal');
+      /* 같은 획득 흐름에 외형 아이템을 얹는다 — 회복량·판정은 그대로,
+         지급하는 것은 그림뿐이다(능력치 영향 0). */
+      this._grantCosmetic('head', 'red_beanie');
     } else if (item.kind === 'mp') {
       this.player.mp = Math.min(this.player.maxMp, this.player.mp + 12);
       this._toast('배터리 팩 +12 MP', 'heal');
