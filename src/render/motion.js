@@ -13,9 +13,9 @@ const TAU = Math.PI * 2;
 export const MOTION = {
   /* 플레이어 */
   idlePeriod: 1.6,      // 숨쉬기 주기(초) — 위로 2px만 (0..-2)
-  walkPeriod: 0.32,     // 걷기 흔들림 주기(초) — 좌우 2px + 위로 2px 튀기
-  attackSec: 0.12,      // 공격 시간(초) — 앞으로 5px 내밀었다 복귀
-  hurtSec: 0.1,         // 피격 떨림 시간(초) — 좌우 3px
+  walkPeriod: 0.32,     // 걷기 흔들림 주기(초) — 좌우 1px + 위로 1px 튀기 (몽과 같게 ±1)
+  attackSec: 0.12,      // 공격 시간(초) — 몸째 앞으로 1px 내밀었다 복귀
+  hurtSec: 0.1,         // 피격 떨림 시간(초) — 좌우 2px
   /* 몹 */
   mobWalkPeriod: 0.3,   // 몹 걷기 주기(초)
   bossWalkPeriod: 0.6,  // 보스 걷기 주기(초) — 주기는 유지, 진폭만 2px
@@ -48,24 +48,21 @@ const steps = (v, amp) => Math.round(v * amp);
  * facing : 보는 방향(라디안). 공격 내민 방향·기울임 방향을 구한다.
  * atkT/atkDur, hurtT : 기존 그림 타이머(판정과 무관).
  * flip   : 좌우 반전 여부. 반전돼도 같은 오프셋이 그대로 붙는다.
- * 반환 {dx, dy, tilt, lift} — tilt는 기울임 단계(-3..3). 그리기는 tilt만큼 위를 옆으로 민다.
+ * 반환 {dx, dy, lift} — 기울임(tilt)은 없다. 몸이 옆으로 밀리면 어색하므로 몹과 같은 흔들기만 둔다.
  lift는 몸이 지면에서 뜬 만큼(양수 px) — 그림자를 그만큼 작게·연하게 그리는 데 쓴다.
  */
 export function playerMotion({ t = 0, moving = false, facing = -Math.PI / 2, atkT = -1, atkDur = 0, hurtT = 0, flip = false } = {}) {
-  if (!motionEnabled()) return { dx: 0, dy: 0, tilt: 0, lift: 0 };
+  if (!motionEnabled()) return { dx: 0, dy: 0, lift: 0 };
   let dx = 0;
   let dy = 0;
-  let tilt = 0;
   const fx = Math.cos(facing); // 앞으로 가는 방향의 x 성분(-1..1)
   const fy = Math.sin(facing); // 앞으로 가는 방향의 y 성분(-1..1)
 
   if (moving) {
-    /* 걷기: 주기 0.32초. 좌우 2px 흔들기 + 위로 2px 튀기(0..-2). */
+    /* 걷기: 주기 0.32초. 좌우 1px 흔들기 + 위로 1px 튀기(0..-1). 몹과 같은 양. */
     const ph = (t / MOTION.walkPeriod) * TAU;
-    dx += steps(Math.sin(ph), 2);
-    dy += -Math.round(Math.abs(Math.sin(ph)) * 2); // 튀는 쪽은 위(-)만: 0..-2
-    /* 기울임: 이동 방향으로 최대 3px. x 방향 이동이 셀 때만 옆으로 민다. */
-    tilt = Math.round(fx * 3);
+    dx += steps(Math.sin(ph), 1);
+    dy += -Math.round(Math.abs(Math.sin(ph)) * 1); // 튀는 쪽은 위(-)만: 0..-1
   } else {
     /* 숨쉬기: 서 있을 때만. 주기 1.6초, 위(dy -2..0)로만 2px. */
     dy += -Math.round((1 - Math.cos((t / MOTION.idlePeriod) * TAU)) * 1); // cos -1..1 → (1-cos) 0..2, 그대로 0..-2
@@ -78,16 +75,15 @@ export function playerMotion({ t = 0, moving = false, facing = -Math.PI / 2, atk
   if (atkActive) {
     const k = clamp01(atkT / MOTION.attackSec);  // 0..1, 구간 셋으로 나눈다
     const push = Math.sin(k * Math.PI);          // 0→1→0
-    dx += Math.round(fx * 2 * push);             // 앞으로 2px (무기 블록 이동과 합쳐 읽힌다)
-    dy += Math.round(fy * 2 * push);
-    tilt += Math.round(fx * 1 * push);           // 몸통 1px 기울임 (무기 방향)
+    dx += Math.round(fx * 1 * push);             // 앞으로 1px (무기 블록 이동과 합쳐 읽힌다)
+    dy += Math.round(fy * 1 * push);
   }
 
-  /* 피격: 0.1초 동안 좌우로 3px 떨기. hurtT는 기존 타이머(0.13초)라
+  /* 피격: 0.1초 동안 좌우로 2px 떨기. hurtT는 기존 타이머(0.13초)라
      앞 0.1초만 흔들고, 방향은 시간으로 번갈아 떤다. */
   if (hurtT > 0 && hurtT < MOTION.hurtSec + 0.03) {
     const ph2 = Math.floor((MOTION.hurtSec - hurtT + 0.03) / (MOTION.hurtSec / 4));
-    dx += (ph2 % 2 === 0 ? 3 : -3);
+    dx += (ph2 % 2 === 0 ? 2 : -2);
   }
 
   /* 반전: dx 부호는 facing에서 이미 나왔다. flip은 그리기 쪽에서 처리한다.
@@ -95,7 +91,7 @@ export function playerMotion({ t = 0, moving = false, facing = -Math.PI / 2, atk
   void flip;
   /* lift: 몸이 위로 뜬 만큼만(음수 dy). 아래로 내려간 경우(공격 아래방향)는 0으로 둔다. */
   const lift = dy < 0 ? Math.min(2, -dy) : 0;
-  return { dx, dy, tilt, lift };
+  return { dx, dy, lift };
 }
 
 /*

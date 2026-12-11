@@ -2,25 +2,32 @@
 """파생 프레임 생성기 — 정본 24x24 1장에서 걷기·공격·피격 프레임을 만든다.
 
   입력 : docs/character-designs/masters-24/<name>.png (24x24 RGBA 정본 13종)
-  출력 : assets/sprites/{characters,mobs,bosses}/<name>.png (168x24, 7프레임 가로)
+  출력 : assets/sprites/{characters,mobs,bosses}/<name>.png (플레이어 8프레임·192x24,
+         몹·보스 7프레임·168x24)
          assets/sprites/{characters,mobs,bosses}/<name>.json (같은 폴더의 기존 JSON을
          프레임 메타로 갱신한 것 — 앵커는 기존 파일에서 읽어 그대로 둔다)
 
-  프레임 순서 (7프레임):
-    0 idle    — 정본 그대로
-    1 walk_a  — 아래 5행(행 19~23)만 오른쪽 1px
-    2 walk_b  — 아래 5행만 왼쪽 1px
-    3 atk_1   — 공격 준비. 클래스마다 무기·팔 블록을 뒤·위로 당기고 몸통을 1px 뒤로 기울인다
-    4 atk_2   — 공격 타격. 무기·팔 블록을 앞으로 크게 내밀고 몸통을 무기 방향으로 1px 기울인다
-    5 atk_3   — 공격 복귀. 정본(idle)과 같음 (플레이어). 몹·보스는 atk_1..3 모두 기존 공격 프레임
-    6 hurt    — 몸 전체를 1px 눌러 찌그러진 형태
+  프레임 순서 (플레이어 8프레임):
+    0 idle      — 정본 그대로
+    1 walk_a    — 아래 5행(행 19~23)만 오른쪽 1px
+    2 walk_b    — 아래 5행만 왼쪽 1px
+    3 walk_mid  — A(+1)와 B(-1)의 중간. 아래 5행 이동 없음(정본 다리)이라 A→mid→B가
+                  1px씩 이어진다. 재생은 [1,3,2,3] 왕복, 0.32초 주기(간격 0.08초)
+    4 atk_1     — 공격 준비. 클래스마다 무기·팔 블록을 뒤·위 1px만 당긴다
+    5 atk_2     — 공격 타격. 무기·팔 블록을 앞으로 1px만 내민다
+    6 atk_3     — 공격 복귀. 정본(idle)과 같음
+    7 hurt      — 몸 전체를 1px 눌러 찌그러진 형태
+
+  몹·보스는 7프레임 그대로다 (0 idle, 1·2 walk, 3·4·5 atk, 6 hurt).
+  walk_mid는 플레이어만 있고 재생 순서도 플레이어 JSON에만 들어 있다.
 
   클래스별 공격 파생 (플레이어 4종 — 무기·팔 블록 = 정본 오른쪽의 닿지 않은 무기 뭉치):
-    네온 커터(검)  : rows 5..12, x>=14. 준비 (-3,-2), 타격 (+1,+4) — 위에서 앞 대각선으로 내려 벤다
-    시그널 보우(활) : rows 0..20, x>=14. 준비 (-3,0),  타격 (+3,0)  — 활을 당겼다 앞으로 놓는다
-    아크 배트(방망이): rows 6..17, x>=15. 준비 (-2,-3), 타격 (+1,+4) — 머리 뒤에서 앞 아래로 휘두른다
-    펄스 너클(주먹) : rows 5..10, x>=15. 준비 몸 -1(주먹 그대로), 타격 주먹 (+4,0) — 앞으로 뻗는다
-    프레임 밖으로 나가는 픽셀은 버린다(클램프로 뭉개지 않음). 몸통 기울임은 행 0..12만 ±1px, 다리(행 13~)는 고정.
+    네온 커터(검)  : rows 5..12, x>=14. 준비 (-1,-1), 타격 (+1,+1) — 앞 대각선으로 벤다
+    시그널 보우(활) : rows 0..20, x>=14. 준비 (-1, 0), 타격 (+1, 0) — 활을 당겼다 놓는다
+    아크 배트(방망이): rows 6..17, x>=15. 준비 (-1,-1), 타격 (+1,+1) — 앞 아래로 휘두른다
+    펄스 너클(주먹) : rows 5..10, x>=15. 준비 (-1, 0), 타격 (+1, 0) — 앞으로 뻗는다
+    준비→타격 이동은 어떤 클래스도 축 방향 2px를 넘지 않는다. 몸통 기울임은 없다.
+    프레임 밖으로 나가는 픽셀은 버린다(클램프로 뭉개지 않음).
 
   규칙:
     · 정수 픽셀만 옮긴다. 크기 변화 없음. 새 색 없음 — 원본 픽셀만 재배열한다.
@@ -37,7 +44,8 @@ import os
 from PIL import Image
 
 W = H = 24
-COLS = 7
+COLS_PLAYER = 8
+COLS_OTHER = 7
 
 MASTERS = "docs/character-designs/masters-24"
 OUT_DIRS = {
@@ -117,10 +125,10 @@ def _region(im, rows, xmin):
             if im.getpixel((x, y))[3] > 0]
 
 
-def _shifted_frame(im, body_dx, blocks):
-    """몸통(행 0..12)을 body_dx만큼 기울이고, 무기 블록을 각각 (dx,dy) 만큼 민다.
+def _shifted_frame(im, blocks):
+    """무기 블록을 각각 (dx,dy) 만큼 민다. 몸통 기울임(행 이동)은 없다.
 
-    블록 좌표는 정본 기준 절대 오프셋이다. 다리(행 13~)는 그대로 둔다.
+    블록 좌표는 정본 기준 절대 오프셋이다. 다리를 포함해 나머지 픽셀은 그대로 둔다.
     프레임 밖으로 나가는 픽셀은 버린다 — 클램프로 뭉개면 픽셀이 겹쳐 모양이 깨진다.
     """
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -135,9 +143,7 @@ def _shifted_frame(im, body_dx, blocks):
             px = im.getpixel((x, y))
             if px[3] == 0:
                 continue
-            nx = x + body_dx if y < 13 else x
-            if 0 <= nx < W:
-                out.putpixel((nx, y), px)
+            out.putpixel((x, y), px)
     for pts, dx, dy in blocks:
         for (x, y, px) in pts:
             nx, ny = x + dx, y + dy
@@ -146,42 +152,54 @@ def _shifted_frame(im, body_dx, blocks):
     return out
 
 
-# 플레이어 클래스별 무기 블록: (행 범위, 최소 x열, 준비 오프셋, 타격 오프셋, 준비 몸 기울임, 타격 몸 기울임)
-# 오프셋은 정본 기준 절대 이동량이다. 몸 기울임은 행 0..12에 같이 적용된다.
+# 플레이어 클래스별 무기 블록: (행 범위, 최소 x열, 준비 오프셋, 타격 오프셋)
+# 오프셋은 정본 기준 절대 이동량이다. 어떤 축도 준비↔타격 간격이 2px를 넘지 않는다.
 PLAYER_ATTACK = {
-    "player-neon-cutter": (range(5, 13), 14, (-3, -2), (1, 4), -1, 1),
-    "player-signal-bow": (range(0, 21), 14, (-3, 0), (3, 0), -1, 0),
-    "player-arc-bat": (range(6, 18), 15, (-2, -3), (1, 4), -1, 1),
-    "player-pulse-knuckle": (range(5, 11), 15, (1, 0), (4, 0), -1, 1),
+    "player-neon-cutter": (range(5, 13), 14, (-1, -1), (1, 1)),
+    "player-signal-bow": (range(0, 21), 14, (-1, 0), (1, 0)),
+    "player-arc-bat": (range(6, 18), 15, (-1, -1), (1, 1)),
+    "player-pulse-knuckle": (range(5, 11), 15, (-1, 0), (1, 0)),
 }
 
 
 def player_attack_frames(im, stem):
     """클래스별 공격 3프레임 (준비, 타격, 복귀=정본)."""
-    rows, xmin, windup, strike, body_w, body_s = PLAYER_ATTACK[stem]
+    rows, xmin, windup, strike = PLAYER_ATTACK[stem]
     block = _region(im, rows, xmin)
-    f1 = _shifted_frame(im, body_w, [(block, windup[0], windup[1])])
-    f2 = _shifted_frame(im, body_s, [(block, strike[0], strike[1])])
+    f1 = _shifted_frame(im, [(block, windup[0], windup[1])])
+    f2 = _shifted_frame(im, [(block, strike[0], strike[1])])
     return f1, f2, im.copy()
 
 
 def frames_for(stem, im):
-    """이름 순서대로 7프레임 (이름, 이미지) 목록을 만든다."""
+    """종류별 프레임 목록 (이름, 이미지). 플레이어만 걷기 중간 프레임 1장을 더한다."""
     idle = im.copy()
     walk_a = walk_frame(im, +1)
     walk_b = walk_frame(im, -1)
+    hurt = hurt_frame(im)
     if stem in PLAYER_ATTACK:
         atk1, atk2, atk3 = player_attack_frames(im, stem)
-    else:
-        atk1 = atk2 = atk3 = attack_frame(im)
+        # walk_mid: A(+1)와 B(-1)의 중간 — 아래 5행 오프셋 0, 나머지는 정본 그대로.
+        # A → mid → B → mid가 1px씩 이어져 지금보다 부드럽게 왕복한다.
+        return [
+            ("idle", idle),
+            ("walk_a", walk_a),
+            ("walk_b", walk_b),
+            ("walk_mid", walk_frame(im, 0)),
+            ("atk_1", atk1),
+            ("atk_2", atk2),
+            ("atk_3", atk3),
+            ("hurt", hurt),
+        ]
+    atk = attack_frame(im)
     return [
         ("idle", idle),
         ("walk_a", walk_a),
         ("walk_b", walk_b),
-        ("atk_1", atk1),
-        ("atk_2", atk2),
-        ("atk_3", atk3),
-        ("hurt", hurt_frame(im)),
+        ("atk_1", atk),
+        ("atk_2", atk),
+        ("atk_3", atk),
+        ("hurt", hurt),
     ]
 
 
@@ -209,10 +227,17 @@ def hurt_frame(im):
 
 
 # 애니메이션 메타 — game.js _playerFrame / _sheetFrame 이 읽는다.
-# idle fps 1, walk 는 0.32초 주기로 2프레임 번갈이 (fps = 2/0.32).
-# attack 은 3프레임 합쳐 0.12초 (각 약 0.04초 → fps 25). 몹·보스도 같은 3프레임을 쓰지만
-# 세 칸 모두 기존 공격 프레임이라 겉모습은 변하지 않는다. hurt 는 1프레임.
-ANIMS = {
+# 플레이어: idle fps 1. walk는 [A, mid, B, mid] 왕복 4칸을 0.32초에 재생 (fps 12.5).
+#   공격은 3프레임 합쳐 0.12초 (각 약 0.04초 → fps 25). hurt는 1프레임.
+# 몹·보스: 지금 메타 그대로 — walk 2프레임 0.32초 (fps 6.25), 공격은 같은 프레임을 셋이 쓴다.
+ANIMS_PLAYER = {
+    "idle": {"frames": [0], "fps": 1, "loop": True},
+    "walk": {"frames": [1, 3, 2, 3], "fps": 12.5, "loop": True},
+    "attack": {"frames": [4, 5, 6], "fps": 25, "loop": False},
+    "hurt": {"frames": [7], "fps": 8, "loop": False},
+    "death": {"frames": [0], "fps": 8, "loop": False, "seconds": 0.35},
+}
+ANIMS_OTHER = {
     "idle": {"frames": [0], "fps": 1, "loop": True},
     "walk": {"frames": [1, 2], "fps": 6.25, "loop": True},
     "attack": {"frames": [3, 4, 5], "fps": 25, "loop": False},
@@ -229,7 +254,9 @@ def main():
         im = Image.open(src).convert("RGBA")
         assert im.size == (W, H), f"{src} size {im.size}"
         frames = frames_for(stem, im)
-        sheet = Image.new("RGBA", (W * COLS, H), (0, 0, 0, 0))
+        is_player = kind_of(stem) == "player"
+        cols = COLS_PLAYER if is_player else COLS_OTHER
+        sheet = Image.new("RGBA", (W * cols, H), (0, 0, 0, 0))
         for i, (_fname, fr) in enumerate(frames):
             sheet.paste(fr, (i * W, 0))
         out_dir = OUT_DIRS[kind_of(stem)]
@@ -253,13 +280,13 @@ def main():
             "name": out_name,
             "frameWidth": W,
             "frameHeight": H,
-            "columns": COLS,
+            "columns": cols,
             "rows": 1,
             "anchor": meta["anchor"],
             "frames": [
                 {"name": fname, "index": i} for i, (fname, _fr) in enumerate(frames)
             ],
-            "animations": ANIMS,
+            "animations": ANIMS_PLAYER if is_player else ANIMS_OTHER,
         }
         with open(json_path, "w") as f:
             json.dump(new_meta, f, indent=2, ensure_ascii=False)

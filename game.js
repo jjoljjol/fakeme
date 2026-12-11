@@ -124,17 +124,16 @@ const COSMETIC_BANDS = {
   feet: { rows: 2, fromTop: false, anchorFromBottom: 0 }, // 아래 2행
 };
 
-/* 플레이어 동작 그림 — 시트 JSON의 animations와 같은 번호를 쓴다.
-   몸·무기·머리 외형 셋이 같은 번호로 같이 그려져서 손에서 떨어지지 않는다.
-   파생 프레임(tools/make-derived-frames.py): 0=idle 1·2=walk 3·4·5=attack(준비·타격·복귀) 6=hurt.
+/* 플레이어 동작 그림 — 파생 프레임(tools/make-derived-frames.py): 플레이어 8프레임
+   0=idle 1·2·3=walk(A·B·중간, 재생 순서 [1,3,2,3]) 4·5·6=attack(준비·타격·복귀) 7=hurt.
    attack: 기본 공격 시작 뒤 3프레임을 0.12초에 재생한다(각 약 0.04초, 판정은 그대로).
-            쿨다운이 더 길면 3프레임이 다 돌아간 뒤 마지막 프레임(복귀)으로 대기한다.
+            0.12초가 지나면 복귀 프레임으로 쉬지 않고 바로 기본 자세(idle·walk)로 돌아간다.
    hurt  : 맞은 순간 0.1초만 1프레임 — 무적 시간과는 무관한 그림일 뿐.
    death : 사망 시 0.6초 — 기존 정본 1프레임으로 폴백한다. */
 const PLAYER_ACTION = { hurtSec: 0.13, deathSec: 0.6 };
 
-/* 장착 색 교체 캔버스 1장을 앵커에 맞춰 그린다 (drawSheetFrame과 같은 배치·기울임). */
-function drawTintedFrame(ctx, img, anchor, cx, cy, scale, flip, stretch = 1, tilt = 0) {
+/* 장착 색 교체 캔버스 1장을 앵커에 맞춰 그린다 (drawSheetFrame과 같은 배치). 기울임은 없다. */
+function drawTintedFrame(ctx, img, anchor, cx, cy, scale, flip, stretch = 1) {
   if (!img) return false;
   const w = img.width * scale;
   const h = img.height * scale;
@@ -144,26 +143,6 @@ function drawTintedFrame(ctx, img, anchor, cx, cy, scale, flip, stretch = 1, til
   const topR = Math.round(top);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  if (tilt) {
-    const step = img.height > 0 ? (tilt * scale) / img.height : 0;
-    if (flip) {
-      ctx.translate(cxR, 0);
-      ctx.scale(-1, 1);
-      for (let r = 0; r < img.height; r++) {
-        const dy = topR + r * scale;
-        const dx = Math.round(-(cx - left) + step * (img.height - 1 - r));
-        ctx.drawImage(img, 0, r, img.width, 1, dx, dy, w, scale);
-      }
-    } else {
-      for (let r = 0; r < img.height; r++) {
-        const dy = topR + r * scale;
-        const dx = Math.round(left + step * (img.height - 1 - r));
-        ctx.drawImage(img, 0, r, img.width, 1, dx, dy, w, scale);
-      }
-    }
-    ctx.restore();
-    return true;
-  }
   if (stretch !== 1) {
     ctx.translate(Math.round(cx), cy);
     ctx.scale(1, stretch);
@@ -2410,7 +2389,7 @@ class Game {
 
     const flip = Math.cos(p.facing) < -0.15;
     /* 정수 픽셀 움직임. 그림자·발밑 점(anchorY)은 그대로 두고 몸만 민다.
-       dx·dy·tilt는 화면 픽셀 단위 정수다. 크기는 바꾸지 않는다. */
+       dx·dy는 화면 픽셀 단위 정수다. 크기는 바꾸지 않는다. */
     const mo = playerMotion({
       t: this._animT, moving: !!p.moving, facing: p.facing,
       atkT: p.atkT, atkDur: p.atkDur, hurtT: p.hurtT || 0, flip,
@@ -2418,6 +2397,7 @@ class Game {
     const mdx = mo.dx;
     const mdy = mo.dy;
     const mflip = flip;
+    void mflip;
 
     /* 접지 그림자 — 빛은 좌상단, 그림자는 우하단. 본은 항상 발밑(앵커)에 붙인다.
        몸이 뜬 만큼(lift) 그림자를 1~2px 작게·연하게 해서 붕 뜬 느낌을 살린다.
@@ -2442,7 +2422,7 @@ class Game {
     /* 머리 외형도 몸과 같이 움직이게 같은 오프셋을 쓴다. */
     const mx = Math.round(x + mdx);
     const manchorY = Math.round(anchorY + mdy);
-    this._motion = { dx: mdx, dy: mdy, tilt: mo.tilt, flip: mflip };
+    this._motion = { dx: mdx, dy: mdy, flip: mflip };
     /* 시트 스위치가 켜졌고 시트가 준비됐으면 그걸 쓴다. 앵커(발밑)를 그림자 바로 위에 맞춘다.
        스위치가 꺼졌거나·준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
     const playerCfg = PLAYER_SHEETS[p.weaponId] || PLAYER_SHEET;
@@ -2454,9 +2434,7 @@ class Game {
       /* 장착 색 교체 — 조합이 바뀐 경우에만 파생하고 캐시한다(매 프레임 재생성 금지). */
       const tinted = this._cosmeticFrames(playerCfg.name, sheet.meta.anchor.y);
       if (tinted && tinted[frameIdx]) {
-        drew = drawTintedFrame(ctx, tinted[frameIdx], sheet.meta.anchor, mx, manchorY, 2 * s, flip, ST, mo.tilt);
-      } else if (mo.tilt) {
-        drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, mx, manchorY, 2 * s, { flip, stretch: ST, tilt: mo.tilt });
+        drew = drawTintedFrame(ctx, tinted[frameIdx], sheet.meta.anchor, mx, manchorY, 2 * s, flip, ST);
       } else {
         drew = this.sprites.drawSheetFrame(ctx, playerCfg.name, frameIdx, mx, manchorY, 2 * s, { flip, stretch: ST });
       }
@@ -2492,14 +2470,11 @@ class Game {
     /* 피격 프레임 0.1초 — 기존 hurt 타이머(0.13초) 앞부분만 */
     if (p.hurtT > 0 && p.hurtT < 0.1 + 0.03 && anims.hurt) return anims.hurt.frames[0];
     /* 공격 3프레임(준비→타격→복귀)을 0.12초에 재생한다. atkT가 0.04초씩 구간이 바뀐다.
-       쿨다운이 더 길면 3프레임이 다 돌아간 뒤 마지막 프레임(복귀)에서 기다린다. */
-    if (p.atkDur > 0 && p.atkT >= 0 && anims.attack) {
+       0.12초가 지난 뒤에는 복귀 프레임에서 쉬지 않고 기본 자세(idle·walk)로 바로 돌아간다. */
+    if (p.atkDur > 0 && p.atkT >= 0 && p.atkT < 0.12 && anims.attack) {
       const atk = anims.attack;
-      if (p.atkT < 0.12) {
-        const k = Math.min(0.999, p.atkT / 0.12);
-        return atk.frames[Math.floor(k * atk.frames.length)];
-      }
-      if (atk.frames.length > 1) return atk.frames[atk.frames.length - 1];
+      const k = Math.min(0.999, p.atkT / 0.12);
+      return atk.frames[Math.floor(k * atk.frames.length)];
     }
     const a = p.moving ? anims.walk : anims.idle;
     if (!a) return 0;
