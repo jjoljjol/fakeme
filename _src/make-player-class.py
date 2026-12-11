@@ -196,14 +196,7 @@ def build(legs, arm, bob=0):
     r[11 + bob][10] = 'w'       # 셔츠 긺
     r[11 + bob][9] = 'J'        # 재킷 라펠
 
-    # 네온 칼 — 오른손에서 오른쪽 위로. 실루엣이 옆으로 튀게 한다.
-    hx, hy2 = 16, hy
-    blade = [(hx - 1, hy2), (hx, hy2 - 1), (hx + 1, hy2 - 2), (hx + 2, hy2 - 3), (hx + 3, hy2 - 4), (hx + 4, hy2 - 5)]
-    for i, (x, y) in enumerate(blade):
-        core = 'C' if 0 < i < len(blade) - 1 else 'c'
-        for dx, dy, ch in ((0, 0, core), (0, 1, 'c')):   # 2px 두께
-            if 0 <= y + dy < H and 0 <= x + dx < W:
-                r[y + dy][x + dx] = ch
+    # 무기는 손에 쥐지 않는다 — weapons.png 층이 따로 그린다 (손바닥은 16, hy).
     return [''.join(row) for row in r]
 
 

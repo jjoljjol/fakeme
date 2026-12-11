@@ -405,14 +405,18 @@ export class SpriteBank {
         const fw = entry.meta.frameWidth;
         const fh = entry.meta.frameHeight;
         const cols = entry.meta.columns;
-        for (let i = 0; i < cols; i++) {
-          const c = document.createElement('canvas');
-          c.width = fw;
-          c.height = fh;
-          const cx = c.getContext('2d');
-          cx.imageSmoothingEnabled = false;
-          cx.drawImage(img, i * fw, 0, fw, fh, 0, 0, fw, fh);
-          entry.frames.push(c);
+        /* rows를 주면 여러 줄을 이어 붙인다 (무기 시트처럼 1행 = 1종) */
+        const rowCount = entry.meta.rows || 1;
+        for (let r = 0; r < rowCount; r++) {
+          for (let i = 0; i < cols; i++) {
+            const c = document.createElement('canvas');
+            c.width = fw;
+            c.height = fh;
+            const cx = c.getContext('2d');
+            cx.imageSmoothingEnabled = false;
+            cx.drawImage(img, i * fw, r * fh, fw, fh, 0, 0, fw, fh);
+            entry.frames.push(c);
+          }
         }
         entry.ready = true;
       })

@@ -1,0 +1,303 @@
+{
+  "name": "weapons",
+  "source": "docs/character-designs/ (muse player-* 4종)",
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 6,
+  "rows": 4,
+  "anchor": {
+    "x": 12,
+    "y": 23
+  },
+  "anchorNote": "몸 시트와 같은 앵커. 무기 손잡이는 손바닥 픽셀 (16, hand.y)에 맞춰 그렸다.",
+  "rowOrder": [
+    "neon_cutter",
+    "signal_bow",
+    "arc_bat",
+    "pulse_knuckle"
+  ],
+  "frames": [
+    {
+      "name": "neon_cutter_0",
+      "index": 0,
+      "weapon": "neon_cutter",
+      "row": 0,
+      "col": 0,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "neon_cutter_1",
+      "index": 1,
+      "weapon": "neon_cutter",
+      "row": 0,
+      "col": 1,
+      "hand": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    {
+      "name": "neon_cutter_2",
+      "index": 2,
+      "weapon": "neon_cutter",
+      "row": 0,
+      "col": 2,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "neon_cutter_3",
+      "index": 3,
+      "weapon": "neon_cutter",
+      "row": 0,
+      "col": 3,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "neon_cutter_4",
+      "index": 4,
+      "weapon": "neon_cutter",
+      "row": 0,
+      "col": 4,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "neon_cutter_5",
+      "index": 5,
+      "weapon": "neon_cutter",
+      "row": 0,
+      "col": 5,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "signal_bow_0",
+      "index": 6,
+      "weapon": "signal_bow",
+      "row": 1,
+      "col": 0,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "signal_bow_1",
+      "index": 7,
+      "weapon": "signal_bow",
+      "row": 1,
+      "col": 1,
+      "hand": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    {
+      "name": "signal_bow_2",
+      "index": 8,
+      "weapon": "signal_bow",
+      "row": 1,
+      "col": 2,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "signal_bow_3",
+      "index": 9,
+      "weapon": "signal_bow",
+      "row": 1,
+      "col": 3,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "signal_bow_4",
+      "index": 10,
+      "weapon": "signal_bow",
+      "row": 1,
+      "col": 4,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "signal_bow_5",
+      "index": 11,
+      "weapon": "signal_bow",
+      "row": 1,
+      "col": 5,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "arc_bat_0",
+      "index": 12,
+      "weapon": "arc_bat",
+      "row": 2,
+      "col": 0,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "arc_bat_1",
+      "index": 13,
+      "weapon": "arc_bat",
+      "row": 2,
+      "col": 1,
+      "hand": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    {
+      "name": "arc_bat_2",
+      "index": 14,
+      "weapon": "arc_bat",
+      "row": 2,
+      "col": 2,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "arc_bat_3",
+      "index": 15,
+      "weapon": "arc_bat",
+      "row": 2,
+      "col": 3,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "arc_bat_4",
+      "index": 16,
+      "weapon": "arc_bat",
+      "row": 2,
+      "col": 4,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "arc_bat_5",
+      "index": 17,
+      "weapon": "arc_bat",
+      "row": 2,
+      "col": 5,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "pulse_knuckle_0",
+      "index": 18,
+      "weapon": "pulse_knuckle",
+      "row": 3,
+      "col": 0,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "pulse_knuckle_1",
+      "index": 19,
+      "weapon": "pulse_knuckle",
+      "row": 3,
+      "col": 1,
+      "hand": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    {
+      "name": "pulse_knuckle_2",
+      "index": 20,
+      "weapon": "pulse_knuckle",
+      "row": 3,
+      "col": 2,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "pulse_knuckle_3",
+      "index": 21,
+      "weapon": "pulse_knuckle",
+      "row": 3,
+      "col": 3,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "pulse_knuckle_4",
+      "index": 22,
+      "weapon": "pulse_knuckle",
+      "row": 3,
+      "col": 4,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    },
+    {
+      "name": "pulse_knuckle_5",
+      "index": 23,
+      "weapon": "pulse_knuckle",
+      "row": 3,
+      "col": 5,
+      "hand": {
+        "x": 16,
+        "y": 15
+      }
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 3
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8
+    }
+  }
+}

@@ -70,6 +70,12 @@ const PLAYER_SHEET = {
   json: 'assets/sprites/characters/player-class.json',
 };
 
+/* 무기 레이어 시트 — 1행 = 무기 1종, 6프레임(몸 시트와 같은 순서).
+   몸 시트와 같은 앵커·같은 프레임으로 그리고, 손바닥 픽셀에 손잡이를 맞춰 두어
+   걷기·대기 어느 프레임에서도 손에서 떨어지지 않는다. */
+const WEAPON_SHEET = { name: 'weapons', perRow: 6 };
+const WEAPON_ROWS = { neon_cutter: 0, signal_bow: 1, arc_bat: 2, pulse_knuckle: 3 };
+
 /* 보스 시트 — boss_warden(심연의 파수꾼) 그리기에만 쓴다.
    크기는 정수 배율. 플레이어(16×16 × 3 = 48px)의 2배가 되도록 24px × 4 = 96px. */
 const BOSS_SHEET = {
@@ -94,6 +100,12 @@ class Game {
     if (PLAYER_SHEET.enabled) {
       this.sprites.loadSheet(PLAYER_SHEET.name, PLAYER_SHEET.png, PLAYER_SHEET.json);
     }
+    /* 무기 레이어 — 무기가 없거나 실패하면 몸만 그린다 */
+    this.sprites.loadSheet(
+      WEAPON_SHEET.name,
+      'assets/sprites/characters/weapons.png',
+      'assets/sprites/characters/weapons.json',
+    );
     /* 보스 시트 — boss_warden을 그릴 때 쓴다. 수치·판정은 건드리지 않는다 */
     this.sprites.loadSheet(
       BOSS_SHEET.name,
@@ -1957,13 +1969,25 @@ class Game {
        스위치가 꺼졌거나·준비 전·로딩 실패면 예전 정적 1프레임으로 폴백. */
     const sheet = PLAYER_SHEET.enabled ? this.sprites.sheet(PLAYER_SHEET.name) : null;
     let drew = false;
+    let frameIdx = 0;
     if (sheet && sheet.ready) {
       const anim = p.moving ? sheet.meta.animations.walk : sheet.meta.animations.idle;
       const n = anim.frames.length;
-      const idx = anim.frames[Math.floor(this._animT * anim.fps) % n];
-      drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, idx, x, footY - 2 * s, 2 * s, { flip, stretch: ST });
+      frameIdx = anim.frames[Math.floor(this._animT * anim.fps) % n];
+      drew = this.sprites.drawSheetFrame(ctx, PLAYER_SHEET.name, frameIdx, x, footY - 2 * s, 2 * s, { flip, stretch: ST });
     }
-    if (!drew) this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
+    if (!drew) {
+      /* 몸 시트가 없으면 예전 정적 그림만 — 무기는 그리지 않는다 */
+      this._drawSprite(ctx, w.sprite, x, y, 3 * s, { flip }, ST, footY - y);
+    } else {
+      /* 몸 다음에 무기. 같은 앵커·같은 프레임이라 손에 붙어 있다.
+         shot이 실패하면 drawSheetFrame이 false를 돌려주고 몸만 남는다. */
+      const row = WEAPON_ROWS[p.weaponId] ?? 0;
+      this.sprites.drawSheetFrame(
+        ctx, WEAPON_SHEET.name, row * WEAPON_SHEET.perRow + frameIdx,
+        x, footY - 2 * s, 2 * s, { flip, stretch: ST },
+      );
+    }
 
     if (p.overclock > 0) {
       ctx.fillStyle = 'rgba(255,204,85,0.8)';
