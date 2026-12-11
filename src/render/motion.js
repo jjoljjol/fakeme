@@ -71,15 +71,16 @@ export function playerMotion({ t = 0, moving = false, facing = -Math.PI / 2, atk
     dy += -Math.round((1 - Math.cos((t / MOTION.idlePeriod) * TAU)) * 1); // cos -1..1 → (1-cos) 0..2, 그대로 0..-2
   }
 
-  /* 공격: 앞으로 5px 내밀었다가 복귀. 시간은 0.12초 안에 (피크가 0.12초에 오도록).
-     atkDur가 무기 쿨다운이라 그보다 짧으면 앞부분만 내밀고 돌아온다(삼각형 시간표로). 무기가 있는 그림이라 몸째 민다. */
-  const atkActive = atkDur > 0 && atkT >= 0 && atkT < Math.min(atkDur, MOTION.attackSec * 2);
+  /* 공격: 3프레임 재생 뒤에는 복귀 프레임으로 대기한다. 판정은 손대지 않는다.
+     무기 블록이 프레임 안에서 이미 움직이므로, 몸째 미는 양은 준비·타격 구간만 살리고
+     복귀 구간에서는 0으로 돌려 무기 복귀와 몸 복귀가 어긋나지 않게 한다. */
+  const atkActive = atkDur > 0 && atkT >= 0 && atkT < MOTION.attackSec;
   if (atkActive) {
-    const span = Math.min(MOTION.attackSec * 2, atkDur);
-    const k = clamp01(atkT / span);              // 0..1 (span=0.24이면 피크 k=0.5 → 0.12초)
+    const k = clamp01(atkT / MOTION.attackSec);  // 0..1, 구간 셋으로 나눈다
     const push = Math.sin(k * Math.PI);          // 0→1→0
-    dx += Math.round(fx * 5 * push);
-    dy += Math.round(fy * 5 * push);
+    dx += Math.round(fx * 2 * push);             // 앞으로 2px (무기 블록 이동과 합쳐 읽힌다)
+    dy += Math.round(fy * 2 * push);
+    tilt += Math.round(fx * 1 * push);           // 몸통 1px 기울임 (무기 방향)
   }
 
   /* 피격: 0.1초 동안 좌우로 3px 떨기. hurtT는 기존 타이머(0.13초)라

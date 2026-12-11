@@ -126,8 +126,9 @@ const COSMETIC_BANDS = {
 
 /* 플레이어 동작 그림 — 시트 JSON의 animations와 같은 번호를 쓴다.
    몸·무기·머리 외형 셋이 같은 번호로 같이 그려져서 손에서 떨어지지 않는다.
-   파생 프레임(tools/make-derived-frames.py): 0=idle 1·2=e walk 3=attack 4=hurt.
-   attack: 기본 공격 시작 0.12초만 1프레임(판정은 그대로).
+   파생 프레임(tools/make-derived-frames.py): 0=idle 1·2=walk 3·4·5=attack(준비·타격·복귀) 6=hurt.
+   attack: 기본 공격 시작 뒤 3프레임을 0.12초에 재생한다(각 약 0.04초, 판정은 그대로).
+            쿨다운이 더 길면 3프레임이 다 돌아간 뒤 마지막 프레임(복귀)으로 대기한다.
    hurt  : 맞은 순간 0.1초만 1프레임 — 무적 시간과는 무관한 그림일 뿐.
    death : 사망 시 0.6초 — 기존 정본 1프레임으로 폴백한다. */
 const PLAYER_ACTION = { hurtSec: 0.13, deathSec: 0.6 };
@@ -2490,8 +2491,16 @@ class Game {
     }
     /* 피격 프레임 0.1초 — 기존 hurt 타이머(0.13초) 앞부분만 */
     if (p.hurtT > 0 && p.hurtT < 0.1 + 0.03 && anims.hurt) return anims.hurt.frames[0];
-    /* 공격 프레임 0.12초 — atkT가 0.12초를 넘으면 걷기/대기로 돌아간다 */
-    if (p.atkDur > 0 && p.atkT >= 0 && p.atkT < 0.12 && anims.attack) return anims.attack.frames[0];
+    /* 공격 3프레임(준비→타격→복귀)을 0.12초에 재생한다. atkT가 0.04초씩 구간이 바뀐다.
+       쿨다운이 더 길면 3프레임이 다 돌아간 뒤 마지막 프레임(복귀)에서 기다린다. */
+    if (p.atkDur > 0 && p.atkT >= 0 && anims.attack) {
+      const atk = anims.attack;
+      if (p.atkT < 0.12) {
+        const k = Math.min(0.999, p.atkT / 0.12);
+        return atk.frames[Math.floor(k * atk.frames.length)];
+      }
+      if (atk.frames.length > 1) return atk.frames[atk.frames.length - 1];
+    }
     const a = p.moving ? anims.walk : anims.idle;
     if (!a) return 0;
     return a.frames[Math.floor(this._animT * a.fps) % a.frames.length];
