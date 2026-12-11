@@ -117,7 +117,7 @@ button { font-family: inherit; }
     6px 6px 0 rgba(14, 116, 144, 0.22);
 }
 .logo__sub {
-  font: 700 10px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.28em;
   color: var(--gold);
 }
@@ -131,7 +131,7 @@ button { font-family: inherit; }
 .hook b { color: var(--gold); }
 .hook-sub {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 11px;
   line-height: 1.7;
   color: var(--dim);
 }
@@ -181,7 +181,7 @@ button { font-family: inherit; }
 .boot-note b { color: var(--magenta); }
 
 .boot-error {
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
   color: #991b1b;
   background: rgba(220, 38, 38, 0.08);
@@ -199,10 +199,10 @@ button { font-family: inherit; }
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(220, 38, 38, 0.45);
 }
 .permission-panel.open { display: block; }
-.permission-panel h3 { margin: 0 0 6px; font-size: 14px; color: #991b1b; }
-.permission-panel p { margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: #7f1d1d; }
+.permission-panel h3 { margin: 0 0 6px; font-size: 11px; color: #991b1b; }
+.permission-panel p { margin: 0 0 10px; font-size: 11px; line-height: 1.6; color: #7f1d1d; }
 .permission-actions { display: flex; align-items: center; gap: 10px; }
-.code { font: 700 10px var(--mono); color: rgba(153, 27, 27, 0.7); }
+.code { font: 700 9px var(--mono); color: rgba(153, 27, 27, 0.7); }
 
 .preview-box {
   width: 100%;
@@ -218,11 +218,11 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 700 10px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.14em;
   color: var(--dim);
 }
-.preview-box p { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--dim); }
+.preview-box p { margin: 0; font-size: 11px; line-height: 1.6; color: var(--dim); }
 
 .boot-foot {
   font: 700 9px var(--mono);
@@ -254,7 +254,7 @@ button { font-family: inherit; }
   justify-content: center;
   gap: 6px;
   padding: 12px 16px;
-  font: 700 12px var(--mono);
+  font: 700 11px var(--mono);
   letter-spacing: 0.06em;
   color: var(--text);
   background: linear-gradient(180deg, #ffffff, #e6eef5);
@@ -283,8 +283,8 @@ button { font-family: inherit; }
 }
 .btn--danger { background: linear-gradient(180deg, #fee2e2, #fecaca); color: #991b1b; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(220, 38, 38, 0.5), 0 5px 0 rgba(27, 35, 48, 0.15); }
 .btn--wide { width: 100%; }
-.btn--icon { padding: 8px 12px; font-size: 16px; }
-.btn--square { width: 46px; height: 46px; padding: 0; font-size: 12px; }
+.btn--icon { padding: 8px 12px; font-size: 18px; }
+.btn--square { width: 46px; height: 46px; padding: 0; font-size: 11px; }
 
 /* =============================================================== WEAPON */
 .screen--weapon {
@@ -313,7 +313,7 @@ button { font-family: inherit; }
   color: var(--cyan);
   margin-top: 3px;
 }
-.sub-header__text p { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+.sub-header__text p { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dim); }
 .sub-header__text b { color: var(--gold); }
 
 .weapon-grid {
@@ -367,25 +367,25 @@ button { font-family: inherit; }
 .weapon-card__name {
   grid-area: name;
   align-self: end;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 900;
   color: var(--text);
   text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.9);
 }
 .weapon-card__name span {
   display: block;
-  font: 700 8.5px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.2em;
   color: var(--accent);
   margin-top: 2px;
 }
-.weapon-card__tag { grid-area: tag; font-size: 11.5px; color: var(--dim); align-self: start; }
+.weapon-card__tag { grid-area: tag; font-size: 11px; color: var(--dim); align-self: start; }
 .weapon-card__gag {
   grid-area: gag;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  font: 700 10px var(--mono);
+  font: 700 9px var(--mono);
   padding: 6px 8px;
   background: rgba(27, 35, 48, 0.05);
   border-left: 2px solid var(--accent);
@@ -396,7 +396,7 @@ button { font-family: inherit; }
   grid-area: stats;
   display: flex;
   gap: 14px;
-  font: 700 10px var(--mono);
+  font: 700 9px var(--mono);
   color: var(--dim);
 }
 .weapon-card__stats b { color: var(--text); }
@@ -493,7 +493,7 @@ button { font-family: inherit; }
   position: absolute;
   right: 6px; top: 50%;
   transform: translateY(-50%);
-  font: 700 10px var(--mono);
+  font: 700 9px var(--mono);
   color: #fff;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
   z-index: 2;
@@ -517,10 +517,10 @@ button { font-family: inherit; }
   color: var(--text);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 6px rgba(255, 255, 255, 0.9);
 }
-.hud-row #lvText { color: var(--gold); font-size: 13px; }
+.hud-row #lvText { color: var(--gold); font-size: 11px; }
 .hud-kill b { color: var(--text); }
 .radar { width: 96px; height: 96px; image-rendering: pixelated; background: rgba(255, 255, 255, 0.55); border-radius: 50%; }
-.hud-nearby { font: 700 8.5px var(--mono); color: #334155; line-height: 1.35; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
+.hud-nearby { font: 700 9px var(--mono); color: #334155; line-height: 1.35; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
 .hud-nearby b { color: var(--cyan-dim); }
 
 .hud-prof {
@@ -533,7 +533,7 @@ button { font-family: inherit; }
   color: #334155;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
 }
-.hud-prof__lv { color: #6d28d9; font-size: 10px; }
+.hud-prof__lv { color: #6d28d9; font-size: 9px; }
 
 .hud-bottom {
   margin-top: auto;
@@ -592,9 +592,9 @@ button { font-family: inherit; }
   color: #0c4a6e;
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(14, 116, 144, 0.55), 0 0 20px rgba(8, 145, 178, 0.15);
 }
-.btn--lens .lens-ico { font-size: 16px; color: var(--cyan-dim); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
-.btn--lens .lens-ico__label { font: 700 10px var(--mono); letter-spacing: 0.06em; }
-.btn--lens small { font: 700 8px var(--mono); color: #475569; }
+.btn--lens .lens-ico { font-size: 18px; color: var(--cyan-dim); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
+.btn--lens .lens-ico__label { font: 700 9px var(--mono); letter-spacing: 0.06em; }
+.btn--lens small { font: 700 9px var(--mono); color: #475569; }
 
 .btn--stealth {
   display: inline-flex;
@@ -648,14 +648,14 @@ button { font-family: inherit; }
 .skill-slot .slot-key {
   position: absolute;
   top: 1px; left: 3px;
-  font: 700 7px var(--mono);
+  font: 700 9px var(--mono);
   color: rgba(27, 35, 48, 0.6);
 }
 .skill-slot .slot-code {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -56%);
-  font: 900 17px var(--mono);
+  font: 900 18px var(--mono);
   color: var(--accent);
   text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.9);
 }
@@ -663,7 +663,7 @@ button { font-family: inherit; }
   position: absolute;
   bottom: 2px; left: 0; right: 0;
   text-align: center;
-  font: 700 7px var(--sans);
+  font: 700 9px var(--sans);
   color: rgba(27, 35, 48, 0.85);
   white-space: nowrap;
   overflow: hidden;
@@ -680,7 +680,7 @@ button { font-family: inherit; }
 .skill-slot .slot-prof {
   position: absolute;
   top: 1px; right: 3px;
-  font: 700 7px var(--mono);
+  font: 700 9px var(--mono);
   color: var(--gold);
 }
 .skill-slot.empty { box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px #cbd5e1; color: #94a3b8; }
@@ -691,7 +691,7 @@ button { font-family: inherit; }
 .pc-hint {
   margin-top: 6px;
   text-align: center;
-  font: 700 8px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.06em;
   color: #475569;
 }
@@ -728,7 +728,7 @@ button { font-family: inherit; }
 .banner span {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
   color: #92400e;
   text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.9);
@@ -811,14 +811,14 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 900;
   color: #0c4a6e;
   letter-spacing: 0.04em;
 }
 .lens-title small {
   display: block;
-  font: 700 8px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.22em;
   color: var(--cyan-dim);
 }
@@ -888,12 +888,12 @@ button { font-family: inherit; }
   box-shadow: 0 0 0 1px var(--line);
 }
 .lens-share__text { flex: 1; min-width: 0; }
-.lens-share__text b { display: block; font-size: 12px; color: var(--text); }
-.lens-share__text span { font-size: 10.5px; line-height: 1.4; color: var(--dim); }
+.lens-share__text b { display: block; font-size: 11px; color: var(--text); }
+.lens-share__text span { font-size: 11px; line-height: 1.4; color: var(--dim); }
 .toggle {
   flex: none;
   padding: 8px 12px;
-  font: 700 10px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.06em;
   color: #334155;
   background: #ffffff;
@@ -914,7 +914,7 @@ button { font-family: inherit; }
   gap: 8px;
   margin-bottom: 8px;
 }
-.lens-panel__head h3 { margin: 0; font-size: 13px; letter-spacing: 0.02em; }
+.lens-panel__head h3 { margin: 0; font-size: 11px; letter-spacing: 0.02em; }
 .lens-panel__head h3 b { color: var(--cyan-dim); font-family: var(--mono); }
 .lens-panel__head--sub { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line-dark); }
 .lens-sub { font: 700 9px var(--mono); color: var(--dim); text-align: right; }
@@ -956,12 +956,12 @@ button { font-family: inherit; }
 .lens-card__portrait canvas { width: 42px; height: 42px; image-rendering: pixelated; }
 .lens-card__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lens-card__row { display: flex; align-items: center; gap: 8px; }
-.lens-card__lv { font: 800 12px var(--mono); color: var(--gold); }
+.lens-card__lv { font: 800 11px var(--mono); color: var(--gold); }
 .lens-card__awake { font: 700 9px var(--mono); color: var(--dim); }
 .lens-card.is-revealed .lens-card__awake { color: var(--cyan-dim); }
 .lens-card__anon { font: 700 9px var(--mono); color: #0369a1; letter-spacing: 0.04em; }
 .lens-card__mundane { font-size: 11px; color: #475569; }
-.lens-card__true { font-size: 12px; font-weight: 800; color: #0e7490; }
+.lens-card__true { font-size: 11px; font-weight: 800; color: #0e7490; }
 .lens-card__meta { font: 700 9px var(--mono); color: #64748b; }
 
 .lens-spots { display: flex; flex-direction: column; gap: 6px; }
@@ -972,7 +972,7 @@ button { font-family: inherit; }
   padding: 8px 10px;
   background: rgba(180, 83, 9, 0.08);
   box-shadow: 0 0 0 1px rgba(180, 83, 9, 0.35);
-  font-size: 11.5px;
+  font-size: 11px;
 }
 .lens-spot__icon { color: var(--gold); }
 .lens-spot__name { flex: 1; color: #92400e; }
@@ -988,7 +988,7 @@ button { font-family: inherit; }
 
 .lens-foot {
   margin: 14px 0 0;
-  font: 700 8.5px var(--mono);
+  font: 700 9px var(--mono);
   letter-spacing: 0.04em;
   color: #475569;
   text-align: center;
@@ -1036,14 +1036,14 @@ button { font-family: inherit; }
   color: var(--cyan-dim);
   margin-top: 3px;
 }
-.modal-desc { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: var(--dim); }
+.modal-desc { margin: 0 0 12px; font-size: 11px; line-height: 1.6; color: var(--dim); }
 
 .modal-stats { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .modal-stats > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12px;
+  font-size: 11px;
   padding: 6px 8px;
   background: rgba(27, 35, 48, 0.04);
 }
@@ -1052,7 +1052,7 @@ button { font-family: inherit; }
 .modal-stats .result-gag {
   display: block;
   color: #92400e;
-  font-size: 11.5px;
+  font-size: 11px;
   text-align: center;
   background: rgba(180, 83, 9, 0.08);
   border-left: 2px solid var(--gold);
@@ -1078,7 +1078,7 @@ button { font-family: inherit; }
   background: rgba(8, 145, 178, 0.08);
   box-shadow: 0 0 0 1px rgba(8, 145, 178, 0.35);
 }
-.replace-new b { display: block; font-size: 13px; }
+.replace-new b { display: block; font-size: 11px; }
 .replace-new span { font-size: 11px; color: var(--dim); }
 .replace-code {
   display: inline-flex;
@@ -1086,7 +1086,7 @@ button { font-family: inherit; }
   justify-content: center;
   width: 40px; height: 40px;
   flex: none;
-  font: 900 14px var(--mono);
+  font: 900 11px var(--mono);
   color: var(--accent, var(--cyan));
   background: rgba(27, 35, 48, 0.06);
   box-shadow: 0 0 0 2px var(--accent, var(--cyan));
@@ -1101,14 +1101,14 @@ button { font-family: inherit; }
   border: 0;
   color: var(--text);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11px;
   text-align: left;
   box-shadow: 0 0 0 1px var(--line);
 }
 .replace-item:hover { box-shadow: 0 0 0 1px var(--cyan-dim); }
 .replace-item em { margin-left: auto; font: 700 9px var(--mono); color: var(--gold); font-style: normal; }
 
-.help-list { margin: 0 0 12px; padding-left: 18px; font-size: 12px; line-height: 1.9; color: #334155; }
+.help-list { margin: 0 0 12px; padding-left: 18px; font-size: 11px; line-height: 1.9; color: #334155; }
 .help-list b { color: var(--gold); }
 
 /* -------------------------------------------------------------- scanline */
@@ -1128,10 +1128,10 @@ button { font-family: inherit; }
   .hud-vitals { max-width: 340px; }
   .bar--hp { height: 22px; }
   .bar--mp { height: 20px; }
-  .hud-row { font-size: 12px; }
-  .hud-row #lvText { font-size: 15px; }
+  .hud-row { font-size: 11px; }
+  .hud-row #lvText { font-size: 18px; }
   .radar { width: 108px; height: 108px; }
-  .hud-nearby { font-size: 9.5px; }
+  .hud-nearby { font-size: 9px; }
   .skill-slot { width: 56px; height: 56px; }
   .btn--lens { padding: 10px 16px; }
   /* PC는 키보드 이동 — 조이스틱 숨김 */
@@ -1158,3 +1158,176 @@ button { font-family: inherit; }
   .joystick { width: 96px; height: 96px; }
   .radar { width: 78px; height: 78px; }
 }
+
+/* ========================================================================
+ * 픽셀 UI 오버라이드 — 갈무리 폰트 + 어두운 남색 패널 + 각진 테두리
+ * · 이 블록은 뒤에 있어 앞 규칙을 덮는다. 레이아웃·기능은 바꾸지 않는다.
+ * · 색은 PALETTE.md 12색(#1b2330 #3c4655 #6b4a2a #2f9e44 #40c057 #7db4dc
+ *   #5a6473 #c2bba9 #d6cfbd #ffffff #f472b6 #fde047) 안에서만 쓴다.
+ * ====================================================================== */
+:root {
+  --ink: #1b2330;
+  --slate: #3c4655;
+  --panel-px: #1b2330;
+  --panel-px2: #3c4655;
+  --hi: #ffffff;
+  --lo: #3c4655;
+  --yellow: #fde047;
+  --pink: #f472b6;
+  --green-px: #2f9e44;
+  --pxsmall: 'Galmuri9', 'Galmuri11', monospace;
+  --pxbig: 'Galmuri11', 'Galmuri9', monospace;
+}
+
+html, body {
+  font-family: var(--pxbig);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+button, input { font-family: inherit; }
+
+/* ---------- 공통: 각진 픽셀 테두리(2px 밝은 위/어두운 아래), 그림자·블러 금지 */
+.badge, .btn, .weapon-card, .start-panel, .boot-camera, .preview-box,
+.permission-panel, .skill-slot, .toast, .modal, .lens-card, .lens-share,
+.toggle, .replace-item, .replace-new, .boot-error, .lens-empty, .bar {
+  border-radius: 0;
+  box-shadow:
+    inset 2px 2px 0 var(--hi),
+    inset -2px -2px 0 var(--lo),
+    0 0 0 2px var(--ink);
+}
+.btn:hover, .weapon-card:hover, .replace-item:hover { box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo), 0 0 0 2px var(--ink); }
+.btn:active, .weapon-card:active, .skill-slot:active { transform: translate(1px, 1px); }
+
+/* ---------- 패널: 어두운 남색 + 2px 테두리 ---------- */
+.modal, .start-panel, .boot-camera, .preview-box, .permission-panel,
+.lens-panel, .lens-card, .toast, .skill-slot, .weapon-card {
+  background: var(--panel-px);
+  color: #ffffff;
+}
+.modal h2, .start-panel, .boot-camera h3, .preview-box__head,
+.lens-panel__head h3, .weapon-card__name, .skill-slot .slot-name { color: #ffffff; text-shadow: 1px 1px 0 var(--ink), 0 1px 0 var(--ink); }
+.preview-box p, .boot-note, .start-note, .lens-share__text span,
+.modal-desc, .lens-sub, .lens-card__mundane, .hud-nearby, .pc-hint,
+.weapon-card__desc, .weapon-foot, .hook .hook-sub { color: #d6cfbd; text-shadow: 1px 0 0 var(--ink), 0 1px 0 var(--ink); }
+.hook-sub, .weapon-card__tag { color: #d6cfbd; }
+
+/* ---------- 버튼 ---------- */
+.btn {
+  background: var(--panel-px2);
+  color: #ffffff;
+  font-family: var(--pxbig);
+  font-size: 11px;
+  text-shadow: 1px 1px 0 var(--ink), 0 1px 0 var(--ink);
+}
+.btn--primary { background: var(--green-px); color: #ffffff; }
+.btn--ghost { background: var(--panel-px2); color: #ffffff; }
+.btn--danger { background: var(--pink); color: #ffffff; }
+.btn--lens { background: var(--panel-px2); color: #ffffff; box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo), 0 0 0 2px var(--ink); }
+.badge { background: var(--panel-px2); color: #ffffff; font-family: var(--pxsmall); font-size: 9px; }
+.badge--dev { background: var(--yellow); color: var(--ink); text-shadow: none; }
+.badge--net { background: #7db4dc; color: var(--ink); text-shadow: none; }
+
+/* ---------- HP·MP·XP 바: 둥근 모서리·그라데이션 제거, 납작한 색 + 위 4px 하이라이트 ---------- */
+.bar { background: var(--panel-px); overflow: hidden; }
+.bar__fill { background-image: none; }
+.bar__fill::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 4px;
+  background: #ffffff;
+  opacity: 0.55;
+}
+.bar__fill::after { display: none; }
+.bar--hp .bar__fill { background-color: #f472b6; }
+.bar--mp .bar__fill { background-color: #7db4dc; }
+.bar--xp .bar__fill { background-color: #fde047; }
+.bar--prof .bar__fill { background-color: #f472b6; }
+.bar__label, .bar__text {
+  font-family: var(--pxsmall);
+  text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 1px 0 var(--ink);
+}
+
+/* ---------- HUD 글자 ---------- */
+.hud-row, .hud-name, .hud-prof, .hud-nearby, #lvText, .hud-kill b {
+  font-family: var(--pxsmall);
+  text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 1px 0 var(--ink), 0 1px 0 var(--ink);
+  color: #ffffff;
+}
+#lvText { color: var(--yellow); }
+.hud-prof__lv { color: var(--pink); }
+.pc-hint { font-family: var(--pxsmall); font-size: 9px; }
+
+/* ---------- 토스트·배너 ---------- */
+.toast {
+  font-family: var(--pxbig);
+  font-size: 11px;
+  color: #ffffff;
+  border-left: 4px solid var(--yellow);
+  box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo), 0 0 0 2px var(--ink);
+}
+.toast--warn { border-left-color: var(--pink); color: #ffffff; }
+.toast--lens { border-left-color: #7db4dc; }
+.toast--nearby { border-left-color: var(--pink); }
+.toast--prof { border-left-color: var(--pink); }
+.toast--heal { border-left-color: var(--green-px); color: #ffffff; }
+.toast--skill { border-left-color: var(--yellow); }
+.banner strong {
+  font-family: var(--pxbig);
+  color: #ffffff;
+  text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 2px 0 var(--ink), 0 2px 0 var(--ink);
+}
+.banner span {
+  font-family: var(--pxbig);
+  color: var(--yellow);
+  text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 0 1px 0 var(--ink);
+}
+
+/* ---------- 스킬 슬롯 ---------- */
+.skill-slot { background: var(--panel-px); }
+.skill-slot .slot-key, .skill-slot .slot-prof { font-family: var(--pxsmall); font-size: 9px; color: #d6cfbd; text-shadow: 1px 1px 0 var(--ink); }
+.skill-slot .slot-name { font-family: var(--pxsmall); font-size: 9px; color: #ffffff; text-shadow: 1px 1px 0 var(--ink); }
+.skill-slot.empty { background: var(--panel-px2); }
+.skill-slot .slot-code { text-shadow: 1px 1px 0 var(--ink); }
+
+/* ---------- 시작 화면 ---------- */
+.logo__title {
+  font-family: var(--pxbig);
+  color: #ffffff;
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink), 0 3px 0 var(--ink);
+}
+.logo__kicker, .logo__sub { font-family: var(--pxsmall); text-shadow: 1px 1px 0 var(--ink), 0 1px 0 var(--ink); }
+.hook, .hook-sub, .boot-note { font-family: var(--pxbig); }
+.hook b, .weapon-foot b, .sub-header__text b { color: var(--yellow); text-shadow: 1px 1px 0 var(--ink); }
+.sub-header__text h2 { font-family: var(--pxbig); text-shadow: 1px 1px 0 var(--ink), 0 1px 0 var(--ink); }
+.sub-header__text h2 small, .modal h2 small { font-family: var(--pxsmall); color: var(--yellow); }
+.sub-header__text p, .weapon-card__tag { font-family: var(--pxbig); font-size: 11px; }
+.weapon-card__name { font-family: var(--pxbig); }
+.weapon-card__gag { font-family: var(--pxsmall); font-size: 9px; }
+.weapon-card__stats, .weapon-card__desc { font-family: var(--pxsmall); }
+.weapon-card__cta { font-family: var(--pxbig); font-size: 11px; background: var(--panel-px2); color: #ffffff; }
+.start-input { font-family: var(--pxbig); font-size: 11px; background: var(--panel-px2); color: #ffffff; border-radius: 0; box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo), 0 0 0 2px var(--ink); }
+.start-input::placeholder { color: #c2bba9; }
+.start-field__label, .start-hint { font-family: var(--pxsmall); font-size: 9px; }
+.start-hint { color: var(--pink); } .start-hint[data-ok="1"] { color: var(--green-px); }
+
+/* ---------- 모달·렌즈 ---------- */
+.modal h2 { font-family: var(--pxbig); }
+.modal-stats > div { background: var(--panel-px2); }
+.modal-stats span { color: #d6cfbd; } .modal-stats b { color: #ffffff; }
+.help-list { font-family: var(--pxbig); font-size: 11px; color: #ffffff; }
+.help-list b { color: var(--yellow); }
+.lens-title { font-family: var(--pxbig); color: #ffffff; text-shadow: 1px 1px 0 var(--ink), 0 1px 0 var(--ink); }
+.lens-title small, .lens-statusbar { font-family: var(--pxsmall); font-size: 9px; color: #ffffff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 1px 0 var(--ink); }
+.lens-card__anon, .lens-card__meta, .lens-spot__meta { font-family: var(--pxsmall); font-size: 9px; }
+.lens-card__mundane, .lens-card__true, .lens-spot { font-family: var(--pxbig); font-size: 11px; }
+.lens-card__true { color: #7db4dc; } .lens-card__lv { color: var(--yellow); font-family: var(--pxsmall); }
+.radar, .scouter-radar { border-radius: 0; }
+.joy-base, .joy-knob { border-radius: 0; box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--lo), 0 0 0 2px var(--ink); }
+.toggle[data-on="true"] { background: var(--pink); color: #ffffff; }
+.stealth-dot { border-radius: 0; }
+.btn--stealth[data-on="true"] { background: var(--pink); color: #ffffff; }
+.boot-error, .permission-panel { color: #ffffff; }
+.boot-error { background: var(--panel-px); border-left: 4px solid var(--pink); font-family: var(--pxbig); font-size: 11px; }
